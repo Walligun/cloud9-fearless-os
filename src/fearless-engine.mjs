@@ -1,6 +1,6 @@
 /**
- * Cloud9 FearlessOS v2.0 — Hard Fearless Bo5 Draft Engine, Pro Synergy Matrix & Minimax Coach Recommender
- * Zero LLM math hallucinations: transparent, auditable scoring & 3-ply lookahead for Cloud9 esports coaches.
+ * Cloud9 FearlessOS v3.0 — Hard Fearless Bo5 Draft Engine, Pro Synergy Matrix & Alpha-Beta Minimax Coach
+ * Zero LLM math hallucinations: transparent, auditable scoring & 4-ply Alpha-Beta lookahead for Cloud9 esports coaches.
  */
 import { CHAMPIONS, TEAMS } from './grid-data.mjs';
 import { solveAdversarialLookahead, findTeamSynergies, lookupSynergyPair } from './minimax-solver.mjs';
@@ -30,8 +30,8 @@ export function computeFearlessLockouts(priorGames = []) {
  * Computes remaining playable comfort pool per role for a team, flagging
  * Game 3–5 Pool Depletion Collapse Risks!
  */
-export function analyzePoolDepletion(teamKey, lockedSet, currentBans = [], currentPicks = []) {
-  const team = TEAMS[teamKey];
+export function analyzePoolDepletion(teamKey, lockedSet, currentBans = [], currentPicks = [], teamsMap = TEAMS) {
+  const team = teamsMap[teamKey] || TEAMS[teamKey];
   if (!team) throw new Error(`Unknown team: ${teamKey}`);
   const unavailable = new Set([...lockedSet, ...currentBans, ...currentPicks]);
 
@@ -105,21 +105,23 @@ export function evaluateCompProfile(pickIds = []) {
 }
 
 /**
- * Recommends Top Picks (with 3-Ply Adversarial Minimax Lookahead & Trap-Pick Detection)
+ * Recommends Top Picks (with Alpha-Beta Pruned 3-Ply / 4-Ply Adversarial Minimax Lookahead & Trap-Pick Detection)
  * or Top Pinch Bans under Hard Fearless Draft rules.
  */
 export function recommendDraftActions({
   teamKey = 'C9',
   opponentKey = 'OPP',
+  teamsMap = TEAMS,
   priorGames = [],
   currentBans = [],
   ourPicks = [],
   oppPicks = [],
   mode = 'PICK',
   targetRole = null,
+  maxDepth = 4,
 }) {
-  const ourTeam = TEAMS[teamKey];
-  const oppTeam = TEAMS[opponentKey];
+  const ourTeam = teamsMap[teamKey] || TEAMS[teamKey];
+  const oppTeam = teamsMap[opponentKey] || TEAMS[opponentKey];
   if (!ourTeam) throw new Error(`Unknown teamKey: ${teamKey}`);
   if (!oppTeam) throw new Error(`Unknown opponentKey: ${opponentKey}`);
 
@@ -128,8 +130,8 @@ export function recommendDraftActions({
 
   const ourProfile = evaluateCompProfile(ourPicks);
   const oppProfile = evaluateCompProfile(oppPicks);
-  const ourDepletion = analyzePoolDepletion(teamKey, fearlessLocked, currentBans, [...ourPicks, ...oppPicks]);
-  const oppDepletion = analyzePoolDepletion(opponentKey, fearlessLocked, currentBans, [...ourPicks, ...oppPicks]);
+  const ourDepletion = analyzePoolDepletion(teamKey, fearlessLocked, currentBans, [...ourPicks, ...oppPicks], teamsMap);
+  const oppDepletion = analyzePoolDepletion(opponentKey, fearlessLocked, currentBans, [...ourPicks, ...oppPicks], teamsMap);
 
   const filledRoles = new Set();
   for (const pid of ourPicks) {
@@ -146,12 +148,13 @@ export function recommendDraftActions({
     lookahead = solveAdversarialLookahead({
       teamKey,
       opponentKey,
-      teamsMap: TEAMS,
+      teamsMap,
       fearlessLockedSet: fearlessLocked,
       currentBans,
       ourPicks,
       oppPicks,
       targetRole,
+      maxDepth: Number(maxDepth) === 3 ? 3 : 4,
     });
     for (const c of lookahead.evaluatedCandidates) {
       minimaxMap.set(c.championId, c);
@@ -246,6 +249,7 @@ export function recommendDraftActions({
         trapWarning: mmNode?.trapWarning || null,
         enemyBestReply: mmNode?.enemyBestReply || null,
         ourFollowUpPunish: mmNode?.ourFollowUpPunish || null,
+        enemyFinalMitigation: mmNode?.enemyFinalMitigation || null,
         synergyPairs: matchedPairs.map((p) => ({ pair: p.pair, bonus: p.bonus, label: p.label })),
         breakdown: {
           comfort,
@@ -356,8 +360,12 @@ export function recommendDraftActions({
     lookahead: lookahead
       ? {
           plyDepth: lookahead.plyDepth,
+          alphaBetaEnabled: lookahead.alphaBetaEnabled,
           solveTimeMs: lookahead.solveTimeMs,
           nodesEvaluated: lookahead.nodesEvaluated,
+          prunedNodes: lookahead.prunedNodes,
+          totalTreeNodes: lookahead.totalTreeNodes,
+          pruningEfficiencyPct: lookahead.pruningEfficiencyPct,
           baselineWinProbability: lookahead.baselineWinProbability,
           bestLine: lookahead.bestLine,
           trapPicksDetected: lookahead.trapPicksDetected,
@@ -374,13 +382,14 @@ export function recommendDraftActions({
 export function simulateBo5MonteCarlo({
   teamKey = 'C9',
   opponentKey = 'OPP',
+  teamsMap = TEAMS,
   priorGames = [],
   currentOurScore = 1,
   currentOppScore = 1,
   runs = 500,
 }) {
-  const ourTeam = TEAMS[teamKey];
-  const oppTeam = TEAMS[opponentKey];
+  const ourTeam = teamsMap[teamKey] || TEAMS[teamKey];
+  const oppTeam = teamsMap[opponentKey] || TEAMS[opponentKey];
   if (!ourTeam) throw new Error(`Unknown teamKey: ${teamKey}`);
   if (!oppTeam) throw new Error(`Unknown opponentKey: ${opponentKey}`);
 

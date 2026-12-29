@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cloud9 FearlessOS v2.0 — Bo5 Hard Fearless Draft War Room &amp; 3-Ply Minimax AI Coach</title>
+<title>Cloud9 FearlessOS v3.0 — Bo5 Hard Fearless Draft War Room &amp; 4-Ply Alpha-Beta AI Coach</title>
 <style>
   :root {
     --bg: #030711;
@@ -14,6 +14,7 @@
     --c9: #00aeef;
     --c9-hi: #38bdf8;
     --red: #ef4444;
+    --orange: #f97316;
     --green: #10b981;
     --amber: #f59e0b;
     --ink: #f8fafc;
@@ -34,7 +35,7 @@
     padding: 15px 20px;
     box-shadow: 0 8px 30px rgba(0, 174, 239, 0.14);
   }
-  .wrap { max-width: 1380px; margin: 0 auto; padding: 0 16px; }
+  .wrap { max-width: 1420px; margin: 0 auto; padding: 0 16px; }
   .hrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   h1 { font-size: 1.38rem; font-weight: 900; letter-spacing: -.015em; display: flex; align-items: center; gap: 8px; }
   .v-badge { font-family: var(--mono); font-size: .72rem; background: var(--c9); color: #021324; padding: 2px 8px; border-radius: 6px; font-weight: 900; }
@@ -53,10 +54,11 @@
   .pill.green { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
   .pill.amber { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.6); color: #fde68a; }
   .pill.red { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.58); color: #fca5a5; }
+  .pill.orange { background: rgba(249, 115, 22, 0.18); border-color: rgba(249, 115, 22, 0.6); color: #fdba74; }
 
-  .top-strip { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; margin-top: 14px; }
-  .grid-main { display: grid; grid-template-columns: 1.05fr 1.28fr 1.02fr; gap: 14px; margin-top: 14px; align-items: start; }
-  @media (max-width: 1120px) {
+  .top-strip { display: grid; grid-template-columns: 1.18fr 1.07fr; gap: 12px; margin-top: 14px; }
+  .grid-main { display: grid; grid-template-columns: 1.02fr 1.38fr 1.0fr; gap: 14px; margin-top: 14px; align-items: start; }
+  @media (max-width: 1180px) {
     .top-strip { grid-template-columns: 1fr; }
     .grid-main { grid-template-columns: 1fr; }
   }
@@ -77,6 +79,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
     letter-spacing: .01em;
   }
 
@@ -94,6 +97,7 @@
   .btn:hover { filter: brightness(1.1); }
   .btn:active { transform: scale(0.98); }
   .btn-amber { background: var(--amber); color: #1c1102; }
+  .btn-green { background: var(--green); color: #022016; }
   .btn-ghost {
     background: var(--card);
     color: var(--ink);
@@ -200,7 +204,19 @@
     margin-top: 6px;
   }
 
-  /* 3-PLY MINIMAX TREE CARD */
+  /* ALPHA-BETA 3-PLY / 4-PLY MINIMAX TREE CARD */
+  .depth-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 9px;
+    padding: 7px 10px;
+    background: #071225;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+  }
   .tree-card {
     background: linear-gradient(145deg, #0b1930 0%, #071122 100%);
     border: 1px solid rgba(0, 174, 239, 0.48);
@@ -215,13 +231,19 @@
     align-items: stretch;
     margin-top: 8px;
   }
-  @media (max-width: 680px) { .tree-grid { grid-template-columns: 1fr; } .tree-arrow { display: none; } }
+  .tree-grid.depth4 {
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+  }
+  @media (max-width: 820px) {
+    .tree-grid, .tree-grid.depth4 { grid-template-columns: 1fr; }
+    .tree-arrow { display: none; }
+  }
   .tree-node {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 9px;
     padding: 8px 9px;
-    font-size: .74rem;
+    font-size: .72rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -229,8 +251,9 @@
   .tree-node.ply1 { border-top: 3px solid var(--c9); }
   .tree-node.ply2 { border-top: 3px solid var(--red); }
   .tree-node.ply3 { border-top: 3px solid var(--green); }
-  .tree-arrow { display: flex; align-items: center; color: #64748b; font-weight: 900; font-size: .95rem; }
-  .ply-tag { font-family: var(--mono); font-size: .64rem; font-weight: 800; letter-spacing: .03em; color: var(--muted); }
+  .tree-node.ply4 { border-top: 3px solid var(--orange); }
+  .tree-arrow { display: flex; align-items: center; color: #64748b; font-weight: 900; font-size: .88rem; }
+  .ply-tag { font-family: var(--mono); font-size: .62rem; font-weight: 800; letter-spacing: .03em; color: var(--muted); }
   .trap-banner {
     margin-top: 8px;
     padding: 7px 10px;
@@ -240,6 +263,41 @@
     color: #fde68a;
     font-size: .74rem;
   }
+
+  /* PHASE-1 & PHASE-2 PINCH-BAN PLANNER CARD */
+  .ban-plan-card {
+    background: linear-gradient(150deg, #161224 0%, #091326 100%);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 11px;
+    padding: 11px 12px;
+    margin-bottom: 11px;
+  }
+  .ban-phases {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  @media (max-width: 720px) { .ban-phases { grid-template-columns: 1fr; } }
+  .ban-phase-col {
+    background: rgba(16, 31, 56, 0.85);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 9px;
+  }
+  .ban-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 7px;
+    background: #081224;
+    border: 1px solid rgba(29, 53, 89, 0.85);
+    border-radius: 7px;
+    margin-top: 5px;
+    font-size: .73rem;
+  }
+  .ban-item.collapse { border-left: 3px solid var(--red); }
 
   /* RECOMMENDATION CARDS */
   .rec {
@@ -336,13 +394,13 @@
 <header>
   <div class="wrap hrow">
     <div>
-      <h1>☁️ Cloud9 FearlessOS <span class="v-badge">v2.0 WAR ROOM</span></h1>
-      <div class="sub">Cloud9 × JetBrains Hackathon · Bo5 Hard Fearless Draft Coach · 3-Ply Adversarial Minimax Solver · GRID Scrim Engine</div>
+      <h1>☁️ Cloud9 FearlessOS <span class="v-badge">v3.0 WAR ROOM</span></h1>
+      <div class="sub">Cloud9 × JetBrains Hackathon · 4-Ply Alpha-Beta Minimax Solver · Phase-1/2 Pinch-Ban Planner · Printable Coach Dossier</div>
     </div>
     <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
       <span class="pill" id="gridTag">GRID Schema Ready</span>
       <span class="pill" id="poolMetaTag">58 Champs · 28 Synergies</span>
-      <span class="pill amber" id="minimaxTag">3-Ply Minimax: -- ms</span>
+      <span class="pill amber" id="minimaxTag">4-Ply α-β: -- nodes / --% pruned / -- ms</span>
       <span class="pill green" id="winProbPill">C9 Win Prob: --%</span>
     </div>
   </div>
@@ -373,7 +431,8 @@
           <button class="btn-ghost" id="btnG2" onclick="loadSeriesPreset(1)">G2 (10)</button>
           <button class="btn-ghost active" id="btnG3" onclick="loadSeriesPreset(2)">G3 (20!)</button>
           <button class="btn-ghost" id="btnG4" onclick="loadSeriesPreset(3)">G4 (30!)</button>
-          <button class="btn" onclick="exportBrief()">📋 Export Brief</button>
+          <button class="btn-ghost" onclick="exportBrief()">📋 Copy Brief</button>
+          <button class="btn btn-green" id="exportDossierBtn" onclick="exportCoachDossier()">📄 Export War-Room Dossier</button>
         </div>
       </div>
       <div class="locked-strip" id="lockedStrip"></div>
@@ -418,20 +477,33 @@
       </div>
     </section>
 
-    <!-- COLUMN 2: 3-PLY ADVERSARIAL MINIMAX TREE + AI RECOMMENDATIONS -->
+    <!-- COLUMN 2: 4-PLY ALPHA-BETA MINIMAX + PHASE-1/2 PINCH-BAN PLANNER + AI RECOMMENDATIONS -->
     <section class="box">
       <h2>
-        <span>🧠 FearlessOS 3-Ply Minimax Coach</span>
+        <span>🧠 FearlessOS Alpha-Beta Minimax Coach</span>
         <div style="display:flex;gap:5px">
           <button class="btn-ghost active" id="mPick" onclick="setMode('PICK')">🎯 Best Picks</button>
           <button class="btn-ghost" id="mBan" onclick="setMode('BAN')">✂️ Pinch Bans</button>
         </div>
       </h2>
 
+      <!-- 3-PLY / 4-PLY ALPHA-BETA DEPTH SWITCHER & TELEMETRY -->
+      <div class="depth-bar">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span style="font-size:.73rem;font-weight:800;color:#bae6fd">Search Depth:</span>
+          <button class="btn-ghost" id="btnDepth3" style="padding:3px 9px;font-size:.71rem" onclick="setMaxDepth(3)">3-Ply α-β</button>
+          <button class="btn-ghost active" id="btnDepth4" style="padding:3px 9px;font-size:.71rem" onclick="setMaxDepth(4)">4-Ply α-β (Deep)</button>
+        </div>
+        <span class="pill amber" id="abTelemetryBadge" style="font-size:.68rem">Nodes: -- · Pruned: --% · -- ms</span>
+      </div>
+
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px" id="recRoleFilter"></div>
 
-      <!-- INTERACTIVE 3-PLY COUNTER-RESPONSE TREE -->
+      <!-- INTERACTIVE 3-PLY / 4-PLY COUNTER-RESPONSE TREE -->
       <div id="minimaxTreeWrap"></div>
+
+      <!-- DYNAMIC FEARLESS PHASE-1 & PHASE-2 PINCH-BAN PLANNER CARD -->
+      <div id="banPlannerWrap"></div>
 
       <!-- RECOMMENDATIONS LIST -->
       <div id="recs"></div>
@@ -499,10 +571,12 @@ let currentBans = ['Aurora', 'Poppy'];
 let ourPicks = ['Taliyah'];
 let oppPicks = ['Ornn', 'Zyra'];
 let mode = 'PICK';
+let maxDepth = 4;
 let targetRole = null;
 let drawerRole = 'ALL';
 let selectedRecId = null;
 let lastResult = null;
+let lastBanPlan = null;
 let lastMonteCarlo = null;
 
 function esc(str) {
@@ -510,7 +584,12 @@ function esc(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeId(str) {
+  return String(str ?? '').replace(/[^A-Za-z0-9_]/g, '');
 }
 
 function showToast(msg) {
@@ -518,7 +597,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
 }
 
 function champById(id) {
@@ -546,7 +625,7 @@ function renderOpponentSelector() {
     order.push({ key: 'CUSTOM_SCRIM', label: `📥 ${BOOT.teams.CUSTOM_SCRIM.name}` });
   }
   document.getElementById('oppSelectorBar').innerHTML = order
-    .map((o) => `<button class="btn-ghost ${opponentKey === o.key ? 'active' : ''}" onclick="selectOpponent('${o.key}')">${esc(o.label)}</button>`)
+    .map((o) => `<button class="btn-ghost ${opponentKey === o.key ? 'active' : ''}" onclick="selectOpponent('${safeId(o.key)}')">${esc(o.label)}</button>`)
     .join('');
 
   const t = BOOT?.teams?.[opponentKey];
@@ -562,6 +641,13 @@ function selectOpponent(key) {
   opponentKey = key;
   selectedRecId = null;
   renderOpponentSelector();
+  refresh();
+}
+
+function setMaxDepth(d) {
+  maxDepth = d === 3 ? 3 : 4;
+  document.getElementById('btnDepth3').classList.toggle('active', maxDepth === 3);
+  document.getElementById('btnDepth4').classList.toggle('active', maxDepth === 4);
   refresh();
 }
 
@@ -650,6 +736,21 @@ function addBan(id) {
     refresh();
   }
 }
+function applyPhase1Bans() {
+  if (!lastBanPlan?.phase1Bans?.length) return;
+  let added = 0;
+  for (const b of lastBanPlan.phase1Bans) {
+    if (currentBans.length < 10 && !isUnavailable(b.championId)) {
+      currentBans.push(b.championId);
+      added++;
+    }
+  }
+  if (added > 0) {
+    selectedRecId = null;
+    refresh();
+    showToast(`✂️ Applied ${added} Phase-1 Pinch Ban(s)!`);
+  }
+}
 function removeOur(idx) { ourPicks.splice(idx, 1); selectedRecId = null; refresh(); }
 function removeOpp(idx) { oppPicks.splice(idx, 1); selectedRecId = null; refresh(); }
 function removeBan(id) { currentBans = currentBans.filter((b) => b !== id); selectedRecId = null; refresh(); }
@@ -663,30 +764,53 @@ function inspectRec(champId) {
 }
 
 async function refresh() {
-  const res = await fetch('/api/recommend', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      teamKey: 'C9',
-      opponentKey,
-      priorGames,
-      currentBans,
-      ourPicks,
-      oppPicks,
-      mode,
-      targetRole,
+  const payload = {
+    teamKey: 'C9',
+    opponentKey,
+    priorGames,
+    currentBans,
+    ourPicks,
+    oppPicks,
+    mode,
+    targetRole,
+    maxDepth,
+  };
+
+  const [recRes, banRes] = await Promise.all([
+    fetch('/api/recommend', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     }),
-  });
-  const d = await res.json();
+    fetch('/api/ban-plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        teamKey: 'C9',
+        opponentKey,
+        priorGames,
+        currentBans,
+        ourPicks,
+        oppPicks,
+      }),
+    }),
+  ]);
+
+  const d = await recRes.json();
+  const bp = await banRes.json();
   lastResult = d;
+  lastBanPlan = bp;
 
   const gameNumber = priorGames.length + 1;
   document.getElementById('vaultTitle').textContent =
     `🔥 Hard Fearless Lockout Vault (Game ${gameNumber} Active — ${d.fearlessLockedCount} Champions Permanently Locked!)`;
   document.getElementById('winProbPill').textContent = `C9 Win Prob: ${d.estimatedWinProbability}%`;
   if (d.lookahead) {
+    const lh = d.lookahead;
     document.getElementById('minimaxTag').textContent =
-      `3-Ply Minimax: ${d.lookahead.solveTimeMs} ms (${d.lookahead.nodesEvaluated} nodes)`;
+      `${lh.plyDepth}-Ply α-β: ${lh.nodesEvaluated} nodes / ${lh.pruningEfficiencyPct}% pruned / ${lh.solveTimeMs} ms`;
+    document.getElementById('abTelemetryBadge').textContent =
+      `Nodes: ${lh.nodesEvaluated} · Pruned: ${lh.prunedNodes} (${lh.pruningEfficiencyPct}%) · ${lh.solveTimeMs} ms`;
   }
 
   document.getElementById('lockedStrip').innerHTML = d.fearlessLocked.length
@@ -695,7 +819,7 @@ async function refresh() {
 
   document.getElementById('banCount').textContent = String(currentBans.length);
   document.getElementById('banChips').innerHTML = currentBans.length
-    ? currentBans.map((id) => `<span class="chip-ban" onclick="removeBan('${id}')">🚫 ${esc(champById(id)?.name || id)} ×</span>`).join('')
+    ? currentBans.map((id) => `<span class="chip-ban" onclick="removeBan('${safeId(id)}')">🚫 ${esc(champById(id)?.name || id)} ×</span>`).join('')
     : '<span style="color:#64748b">None</span>';
 
   const renderSlot = (arr, side) =>
@@ -725,15 +849,16 @@ async function refresh() {
 
   const synLines = [];
   for (const s of d.ourComp.activeSynergies || []) {
-    synLines.push(`<div style="color:#6ee7b7;margin-bottom:3px">⚡ <strong>C9 Synergy (${s.pair.join(' + ')})</strong>: ${esc(s.label)} (+${s.bonus})</div>`);
+    synLines.push(`<div style="color:#6ee7b7;margin-bottom:3px">⚡ <strong>C9 Synergy (${esc(s.pair.join(' + '))})</strong>: ${esc(s.label)} (+${esc(s.bonus)})</div>`);
   }
   for (const s of d.oppComp.activeSynergies || []) {
-    synLines.push(`<div style="color:#fca5a5;margin-bottom:3px">⚠️ <strong>Enemy Synergy (${s.pair.join(' + ')})</strong>: ${esc(s.label)} (+${s.bonus})</div>`);
+    synLines.push(`<div style="color:#fca5a5;margin-bottom:3px">⚠️ <strong>Enemy Synergy (${esc(s.pair.join(' + '))})</strong>: ${esc(s.label)} (+${esc(s.bonus)})</div>`);
   }
   document.getElementById('activeSynergyBox').innerHTML = synLines.join('');
 
   renderChampDrawer();
   renderMinimaxTree(d);
+  renderBanPlanner(bp);
   renderRecommendations(d);
   renderRadarChart(d.ourComp, d.oppComp);
 
@@ -746,7 +871,7 @@ async function refresh() {
           <strong>${esc(role)}</strong> <span style="color:var(--muted)">(${esc(info.player)})</span><br>
           <span style="font-size:.7rem;color:#94a3b8">Playable: ${info.remaining.map(esc).join(', ') || '0 COMFORT PICKS LEFT!'}</span>
         </div>
-        <span class="${info.risk}">${info.remaining.length}/${info.total} ${info.risk}</span>
+        <span class="${esc(info.risk)}">${info.remaining.length}/${info.total} ${esc(info.risk)}</span>
       </div>`
       )
       .join('');
@@ -777,9 +902,9 @@ function renderChampDrawer() {
             <span class="f-tag" style="margin-left:4px">${esc(c.roles.join('/'))} · ${esc(c.dmg)}</span>
           </div>
           <div style="display:flex;gap:4px">
-            <button class="btn-mini c9" onclick="addOur('${c.id}')">+C9</button>
-            <button class="btn-mini opp" onclick="addOpp('${c.id}')">+Opp</button>
-            <button class="btn-mini ban" onclick="addBan('${c.id}')">Ban</button>
+            <button class="btn-mini c9" onclick="addOur('${safeId(c.id)}')">+C9</button>
+            <button class="btn-mini opp" onclick="addOpp('${safeId(c.id)}')">+Opp</button>
+            <button class="btn-mini ban" onclick="addBan('${safeId(c.id)}')">Ban</button>
           </div>
         </div>`
         )
@@ -803,24 +928,45 @@ function renderMinimaxTree(d) {
   const swingStr = `${swing >= 0 ? '+' : ''}${swing}% WR`;
   const enemy = activeNode.enemyBestReply;
   const punish = activeNode.ourFollowUpPunish;
+  const mitigation = activeNode.enemyFinalMitigation;
   const traps = d.lookahead.trapPicksDetected || [];
+  const depth = d.lookahead.plyDepth || 4;
+
+  const ply4Html =
+    depth >= 4
+      ? `<div class="tree-arrow">➔</div>
+        <div class="tree-node ply4">
+          ${
+            mitigation
+              ? `<div>
+                  <div class="ply-tag">PLY 4 · ENEMY MITIGATION</div>
+                  <div style="font-size:.83rem;font-weight:900;color:#fed7aa;margin-top:2px">${esc(mitigation.name)} <span style="font-size:.68rem;color:#fdba74">(${esc(mitigation.role)})</span></div>
+                  <div style="font-size:.67rem;color:#cbd5e1;margin-top:3px">${esc(mitigation.reason)}</div>
+                </div>
+                <div style="margin-top:6px">
+                  <span class="f-tag" style="border-color:var(--orange);color:#fdba74">${mitigation.countersFollowUp ? 'MITIGATES PUNISH' : 'STABILIZER'} · ${esc(mitigation.score)}</span>
+                </div>`
+              : `<div style="color:var(--muted)">Opponent 5/5 locked</div>`
+          }
+        </div>`
+      : '';
 
   wrap.innerHTML = `
     <div class="tree-card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-        <strong style="font-size:.79rem;color:#7dd3fc">🌳 3-Ply Adversarial Counter-Response Tree <span style="color:var(--muted);font-weight:500">(click any pick below to inspect)</span></strong>
-        <span style="font-family:var(--mono);font-size:.69rem;color:#94a3b8">${d.lookahead.solveTimeMs} ms · ${d.lookahead.nodesEvaluated} nodes</span>
+        <strong style="font-size:.79rem;color:#7dd3fc">🌳 ${depth}-Ply Alpha-Beta Counter-Response Tree <span style="color:var(--muted);font-weight:500">(click any pick below to inspect)</span></strong>
+        <span style="font-family:var(--mono);font-size:.68rem;color:#fde68a">${d.lookahead.nodesEvaluated} eval · ${d.lookahead.pruningEfficiencyPct}% pruned · ${d.lookahead.solveTimeMs} ms</span>
       </div>
 
-      <div class="tree-grid">
+      <div class="tree-grid ${depth >= 4 ? 'depth4' : ''}">
         <div class="tree-node ply1">
           <div>
             <div class="ply-tag">PLY 1 · C9 LOCK</div>
-            <div style="font-size:.88rem;font-weight:900;color:#e0f2fe;margin-top:2px">${esc(activeNode.name)} <span style="font-size:.7rem;color:#7dd3fc">(${esc(activeNode.role)})</span></div>
-            <div style="font-size:.7rem;color:#94a3b8;margin-top:3px">1-Ply: ${activeNode.naiveScore ?? activeNode.score} ➔ Minimax: <strong>${activeNode.score}</strong></div>
+            <div style="font-size:.85rem;font-weight:900;color:#e0f2fe;margin-top:2px">${esc(activeNode.name)} <span style="font-size:.68rem;color:#7dd3fc">(${esc(activeNode.role)})</span></div>
+            <div style="font-size:.68rem;color:#94a3b8;margin-top:3px">1-Ply: ${esc(activeNode.naiveScore ?? activeNode.score)} ➔ α-β: <strong>${esc(activeNode.score)}</strong></div>
           </div>
           <div style="margin-top:6px">
-            <span class="pill ${activeNode.isTrapPick ? 'amber' : swing >= 0 ? 'green' : 'red'}">${swingStr}</span>
+            <span class="pill ${activeNode.isTrapPick ? 'amber' : swing >= 0 ? 'green' : 'red'}" style="padding:2px 8px;font-size:.66rem">${esc(swingStr)}</span>
           </div>
         </div>
 
@@ -830,14 +976,14 @@ function renderMinimaxTree(d) {
           ${
             enemy
               ? `<div>
-                  <div class="ply-tag">PLY 2 · ENEMY BEST REPLY</div>
-                  <div style="font-size:.86rem;font-weight:900;color:#fecaca;margin-top:2px">${esc(enemy.name)} <span style="font-size:.7rem;color:#fca5a5">(${esc(enemy.role)})</span></div>
-                  <div style="font-size:.69rem;color:#cbd5e1;margin-top:3px">${esc(enemy.reason)}</div>
+                  <div class="ply-tag">PLY 2 · ENEMY COUNTER</div>
+                  <div style="font-size:.83rem;font-weight:900;color:#fecaca;margin-top:2px">${esc(enemy.name)} <span style="font-size:.68rem;color:#fca5a5">(${esc(enemy.role)})</span></div>
+                  <div style="font-size:.67rem;color:#cbd5e1;margin-top:3px">${esc(enemy.reason)}</div>
                 </div>
                 <div style="margin-top:6px">
-                  <span class="f-tag" style="${enemy.isDirectCounter ? 'border-color:var(--red);color:#fca5a5' : ''}">${enemy.isDirectCounter ? '⚡ DIRECT COUNTER' : 'TOP ENEMY PRIORITY'} · ${enemy.score}</span>
+                  <span class="f-tag" style="${enemy.isDirectCounter ? 'border-color:var(--red);color:#fca5a5' : ''}">${enemy.isDirectCounter ? '⚡ DIRECT COUNTER' : 'TOP PRIORITY'} · ${esc(enemy.score)}</span>
                 </div>`
-              : `<div style="color:var(--muted)">Opponent draft complete (5/5 locked)</div>`
+              : `<div style="color:var(--muted)">Opponent 5/5 locked</div>`
           }
         </div>
 
@@ -847,16 +993,18 @@ function renderMinimaxTree(d) {
           ${
             punish
               ? `<div>
-                  <div class="ply-tag">PLY 3 · C9 OPTIMAL PUNISH</div>
-                  <div style="font-size:.86rem;font-weight:900;color:#a7f3d0;margin-top:2px">${esc(punish.name)} <span style="font-size:.7rem;color:#6ee7b7">(${esc(punish.role)})</span></div>
-                  <div style="font-size:.69rem;color:#cbd5e1;margin-top:3px">${esc(punish.reason)}</div>
+                  <div class="ply-tag">PLY 3 · C9 PUNISH</div>
+                  <div style="font-size:.83rem;font-weight:900;color:#a7f3d0;margin-top:2px">${esc(punish.name)} <span style="font-size:.68rem;color:#6ee7b7">(${esc(punish.role)})</span></div>
+                  <div style="font-size:.67rem;color:#cbd5e1;margin-top:3px">${esc(punish.reason)}</div>
                 </div>
                 <div style="margin-top:6px">
-                  <span class="f-tag" style="border-color:var(--green);color:#6ee7b7">FOLLOW-UP SCORE ${punish.score}</span>
+                  <span class="f-tag" style="border-color:var(--green);color:#6ee7b7">PUNISH · ${esc(punish.score)}</span>
                 </div>`
               : `<div style="color:var(--muted)">Terminal 5v5 C9 lock</div>`
           }
         </div>
+
+        ${ply4Html}
       </div>
 
       ${
@@ -867,12 +1015,64 @@ function renderMinimaxTree(d) {
                 .slice(0, 3)
                 .map(
                   (t) =>
-                    `<button class="btn-mini ban" style="margin-left:5px;border-color:var(--amber);color:#fde68a" onclick="inspectRec('${t.championId}')">Inspect ${esc(t.name)} ➔ ${esc(t.enemyBestReply?.name || 'Counter')}</button>`
+                    `<button class="btn-mini ban" style="margin-left:5px;border-color:var(--amber);color:#fde68a" onclick="inspectRec('${safeId(t.championId)}')">Inspect ${esc(t.name)} ➔ ${esc(t.enemyBestReply?.name || 'Counter')}</button>`
                 )
                 .join('')}
             </div>`
           : ''
       }
+    </div>
+  `;
+}
+
+function renderBanPlanner(bp) {
+  const wrap = document.getElementById('banPlannerWrap');
+  if (!bp || !bp.collapseProjection) {
+    wrap.innerHTML = '';
+    return;
+  }
+  const cp = bp.collapseProjection;
+
+  const renderItem = (b) => `
+    <div class="ban-item ${b.causesRoleCollapse ? 'collapse' : ''}">
+      <div style="min-width:0">
+        <div>
+          <span class="f-tag" style="color:#fde68a;border-color:rgba(245,158,11,0.5)">${esc(b.slot)}</span>
+          <strong style="margin-left:4px">${esc(b.name)}</strong>
+          <span class="f-tag" style="margin-left:3px">${esc(b.targetRole)} · ${b.oppRemainingBefore}➔${b.oppRemainingAfter}</span>
+        </div>
+        <div style="font-size:.67rem;color:#94a3b8;margin-top:2px;overflow:hidden;text-overflow:ellipsis">${esc(b.reasons[0] || '')}</div>
+      </div>
+      <button class="btn-mini ban" style="flex-shrink:0" onclick="addBan('${safeId(b.championId)}')">+Ban</button>
+    </div>`;
+
+  const synBadges = (bp.synergiesDenied || [])
+    .slice(0, 3)
+    .map((s) => `<span class="f-tag" style="color:#fde68a;border-color:rgba(245,158,11,0.45)">✂️ ${esc(s.pair.join('+'))}</span>`)
+    .join('');
+
+  wrap.innerHTML = `
+    <div class="ban-plan-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <strong style="font-size:.79rem;color:#fde68a">✂️ Phase-1 &amp; Phase-2 Fearless Pinch-Ban Planner</strong>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <span class="pill red" style="padding:2px 8px;font-size:.67rem">G3–G5 Collapse: ${cp.baselineCollapseProbPct}% ➔ ${cp.afterPhase2CollapseProbPct}% (+${cp.collapseGainPct}%)</span>
+          <button class="btn-mini ban" onclick="applyPhase1Bans()">⚡ Apply Phase-1</button>
+        </div>
+      </div>
+
+      <div class="ban-phases">
+        <div class="ban-phase-col">
+          <div style="font-size:.69rem;font-weight:800;color:#fca5a5;font-family:var(--mono)">PHASE 1 · OPENING 3 BANS (B1–B3)</div>
+          ${bp.phase1Bans.map(renderItem).join('')}
+        </div>
+        <div class="ban-phase-col">
+          <div style="font-size:.69rem;font-weight:800;color:#fdba74;font-family:var(--mono)">PHASE 2 · ADAPTIVE 2 BANS (B4–B5)</div>
+          ${bp.phase2Bans.map(renderItem).join('')}
+        </div>
+      </div>
+
+      ${synBadges ? `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:7px"><span style="font-size:.68rem;color:var(--muted)">Denied Enemy Combos:</span>${synBadges}</div>` : ''}
     </div>
   `;
 }
@@ -897,7 +1097,8 @@ function renderRecommendations(d) {
         ? `<span class="pill red" style="padding:2px 7px;font-size:.67rem">⚠️ TRAP PICK</span>`
         : '';
       const flexPill = r.flex ? `<span class="f-tag" style="color:#7dd3fc">FLEX</span>` : '';
-      const lockAction = mode === 'PICK' ? `event.stopPropagation();addOur('${r.championId}')` : `event.stopPropagation();addBan('${r.championId}')`;
+      const cidSafe = safeId(r.championId);
+      const lockAction = mode === 'PICK' ? `event.stopPropagation();addOur('${cidSafe}')` : `event.stopPropagation();addBan('${cidSafe}')`;
 
       const bd = r.breakdown
         ? `<div class="factor-strip">
@@ -910,7 +1111,7 @@ function renderRecommendations(d) {
         : '';
 
       return `
-      <div class="rec ${isSel ? 'selected' : ''} ${r.isTrapPick ? 'trap' : ''}" onclick="inspectRec('${r.championId}')">
+      <div class="rec ${isSel ? 'selected' : ''} ${r.isTrapPick ? 'trap' : ''}" onclick="inspectRec('${cidSafe}')">
         <div class="rec-top">
           <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
             <strong style="font-size:.92rem">${esc(r.name)}</strong>
@@ -920,7 +1121,7 @@ function renderRecommendations(d) {
             ${trapPill}
           </div>
           <div style="display:flex;align-items:center;gap:8px">
-            <span class="score ${r.isTrapPick ? 'trap-score' : ''}">${r.score}</span>
+            <span class="score ${r.isTrapPick ? 'trap-score' : ''}">${esc(r.score)}</span>
             <button class="btn ${r.isTrapPick ? 'btn-amber' : ''}" onclick="${lockAction}">${mode === 'PICK' ? 'Lock Pick' : 'Lock Ban'}</button>
           </div>
         </div>
@@ -960,7 +1161,7 @@ function renderRadarChart(ourComp, oppComp) {
       const [x, y] = pt(i, 100);
       const [lx, ly] = pt(i, 127);
       return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
-              <text x="${lx}" y="${ly}" fill="#cbd5e1" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="middle">${a.label} (${a.c9}/${a.opp})</text>`;
+              <text x="${lx}" y="${ly}" fill="#cbd5e1" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="middle">${esc(a.label)} (${a.c9}/${a.opp})</text>`;
     })
     .join('');
 
@@ -1122,12 +1323,59 @@ async function submitScrimImport() {
   showToast(`✅ ${data.summary}`);
 }
 
+async function exportCoachDossier() {
+  const c9Wins = priorGames.filter((g) => g.winner === 'C9').length;
+  const oppWins = priorGames.length - c9Wins;
+  try {
+    const res = await fetch('/api/export-dossier', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        teamKey: 'C9',
+        opponentKey,
+        priorGames,
+        currentBans,
+        ourPicks,
+        oppPicks,
+        targetRole,
+        maxDepth,
+        currentOurScore: Math.min(2, c9Wins),
+        currentOppScore: Math.min(2, oppWins),
+      }),
+    });
+    if (!res.ok) {
+      showToast('❌ Failed to generate Coach War-Room Dossier');
+      return;
+    }
+    const html = await res.text();
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const win = window.open(url, '_blank', 'noopener');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cloud9-fearless-v3-g${priorGames.length + 1}-dossier.html`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    showToast('📄 Opened printable Cloud9 v3.0 Coach War-Room Dossier (Print / Save PDF)!');
+  } catch {
+    showToast('❌ Error exporting Coach War-Room Dossier');
+  }
+}
+
 function exportBrief() {
   if (!lastResult) return;
   const pv = lastResult.lookahead?.bestLine;
+  const depth = lastResult.lookahead?.plyDepth || maxDepth;
   const pvLine = pv
-    ? `3-Ply Principal Variation: C9 Lock ${pv.name} (${pv.role}, ${pv.winRateSwingPct >= 0 ? '+' : ''}${pv.winRateSwingPct}% WR) -> Enemy Reply ${pv.enemyBestReply?.name || 'None'} -> C9 Punish ${pv.ourFollowUpPunish?.name || 'Terminal'}`
+    ? `${depth}-Ply α-β PV: C9 Lock ${pv.name} (${pv.role}, ${pv.winRateSwingPct >= 0 ? '+' : ''}${pv.winRateSwingPct}% WR) -> Enemy ${pv.enemyBestReply?.name || 'None'} -> C9 Punish ${pv.ourFollowUpPunish?.name || 'Terminal'}${pv.enemyFinalMitigation ? ` -> Enemy Mitigation ${pv.enemyFinalMitigation.name}` : ''}`
     : 'Mode: Pinch Ban Analysis';
+  const banLine = lastBanPlan
+    ? `Pinch-Ban Plan: Phase-1 [${lastBanPlan.phase1Bans.map((b) => b.name).join(', ')}] | Phase-2 [${lastBanPlan.phase2Bans.map((b) => b.name).join(', ')}] (Collapse Risk: ${lastBanPlan.collapseProjection.baselineCollapseProbPct}% -> ${lastBanPlan.collapseProjection.afterPhase2CollapseProbPct}%)`
+    : '';
   const traps = (lastResult.lookahead?.trapPicksDetected || [])
     .map((t) => `  ! ${t.trapWarning}`)
     .join('\n');
@@ -1137,18 +1385,21 @@ function exportBrief() {
     .join('\n');
 
   const txt = [
-    `=== CLOUD9 FEARLESSOS v2.0 STAGE SCOUTING BRIEF ===`,
+    `=== CLOUD9 FEARLESSOS v3.0 STAGE SCOUTING BRIEF ===`,
     `Opponent: ${lastResult.opponentProfile?.name} (${lastResult.opponentProfile?.region})`,
     `Hard Fearless Locked (${lastResult.fearlessLockedCount}): ${lastResult.fearlessLocked.join(', ') || 'None'}`,
     `Current Board Win Prob: ${lastResult.estimatedWinProbability}% | 500-Run Bo5 Series Win Prob: ${lastMonteCarlo?.seriesWinProbability ?? '--'}%`,
     pvLine,
+    banLine,
     traps ? `Trap-Pick Alerts:\n${traps}` : 'Trap-Pick Alerts: None in top candidates',
     `Top ${lastResult.mode} Callouts:\n${top}`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(txt).then(
-      () => showToast('📋 Copied Cloud9 v2.0 Coach Scouting Brief to clipboard!'),
+      () => showToast('📋 Copied Cloud9 v3.0 Coach Scouting Brief to clipboard!'),
       () => showToast('📋 Brief generated! (Clipboard restricted in this browser context)')
     );
   } else {

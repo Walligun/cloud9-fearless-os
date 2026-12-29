@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   CHAMPIONS,
   PRO_SYNERGIES,
@@ -19,9 +22,13 @@ import {
   solveAdversarialLookahead,
   lookupSynergyPair,
 } from '../src/minimax-solver.mjs';
+import { planFearlessBans } from '../src/ban-planner.mjs';
+import { generateCoachDossier, escapeHtml } from '../src/dossier-exporter.mjs';
 import { importScrimPayload, resolveChampionId } from '../src/scrim-importer.mjs';
 import { fetchGridScoutingSnapshot, buildGridRequestPayload } from '../src/grid-client.mjs';
 import { createFearlessServer } from '../src/server.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 test('1. Pro Meta dataset contains 55+ authentic champions, 25+ synergy pairs & 100% valid ID references', () => {
   assert.ok(CHAMPIONS.length >= 55, `Expected >=55 champions, got ${CHAMPIONS.length}`);
@@ -120,55 +127,85 @@ test('6. Pinch Ban mode prioritizes opponent last remaining comfort picks and wo
   assert.ok(res.recommendations[0].score >= 45);
 });
 
-test('7. 3-Ply Adversarial Minimax Solver executes deterministically in <25 ms with valid 3-ply principal variation', () => {
+test('7. Alpha-Beta 3-Ply & 4-Ply Minimax Solver executes deterministically in <40 ms warm with valid Ply 1-4 PV', () => {
   const locked = computeFearlessLockouts(SAMPLE_GRID_PRIOR_GAMES);
-  const run1 = solveAdversarialLookahead({
+  const run4Cold = solveAdversarialLookahead({
     teamKey: 'C9',
     opponentKey: 'OPP',
     fearlessLockedSet: locked,
     currentBans: ['Aurora', 'Poppy'],
     ourPicks: ['Taliyah'],
     oppPicks: ['Ornn', 'Zyra'],
+    maxDepth: 4,
   });
-  const run2 = solveAdversarialLookahead({
+  const run4Warm = solveAdversarialLookahead({
     teamKey: 'C9',
     opponentKey: 'OPP',
     fearlessLockedSet: locked,
     currentBans: ['Aurora', 'Poppy'],
     ourPicks: ['Taliyah'],
     oppPicks: ['Ornn', 'Zyra'],
+    maxDepth: 4,
+  });
+  const run3Warm = solveAdversarialLookahead({
+    teamKey: 'C9',
+    opponentKey: 'OPP',
+    fearlessLockedSet: locked,
+    currentBans: ['Aurora', 'Poppy'],
+    ourPicks: ['Taliyah'],
+    oppPicks: ['Ornn', 'Zyra'],
+    maxDepth: 3,
   });
 
-  assert.ok(run1.solveTimeMs < 100, `Cold JIT solver took ${run1.solveTimeMs} ms (budget <100 ms)`);
-  assert.ok(run2.solveTimeMs < 40, `Warm solver took ${run2.solveTimeMs} ms (budget <40 ms)`);
-  assert.ok(run1.nodesEvaluated >= 30);
-  assert.equal(run1.bestLine.championId, run2.bestLine.championId);
-  assert.equal(run1.bestLine.minimaxScore, run2.bestLine.minimaxScore);
-  assert.ok(run1.bestLine.enemyBestReply?.championId, 'Expected Ply-2 enemy counter-response');
-  assert.ok(run1.bestLine.ourFollowUpPunish?.championId, 'Expected Ply-3 C9 follow-up punish');
-  assert.equal(locked.has(run1.bestLine.enemyBestReply.championId), false);
-  assert.equal(locked.has(run1.bestLine.ourFollowUpPunish.championId), false);
+  assert.equal(run4Warm.plyDepth, 4);
+  assert.equal(run3Warm.plyDepth, 3);
+  assert.ok(run4Cold.solveTimeMs < 120, `Cold 4-ply solver took ${run4Cold.solveTimeMs} ms`);
+  assert.ok(run4Warm.solveTimeMs < 40, `Warm 4-ply solver took ${run4Warm.solveTimeMs} ms (budget <40 ms)`);
+  assert.ok(run3Warm.solveTimeMs < 25, `Warm 3-ply solver took ${run3Warm.solveTimeMs} ms (budget <25 ms)`);
+
+  // Determinism & full 4-ply PV legality
+  assert.equal(run4Cold.bestLine.championId, run4Warm.bestLine.championId);
+  assert.equal(run4Cold.bestLine.minimaxScore, run4Warm.bestLine.minimaxScore);
+  assert.ok(run4Warm.bestLine.enemyBestReply?.championId, 'Expected Ply-2 enemy counter');
+  assert.ok(run4Warm.bestLine.ourFollowUpPunish?.championId, 'Expected Ply-3 C9 follow-up punish');
+  assert.ok(run4Warm.bestLine.enemyFinalMitigation?.championId, 'Expected Ply-4 enemy final mitigation');
+  assert.equal(run3Warm.bestLine.enemyFinalMitigation, null, '3-ply mode must not emit Ply-4 mitigation');
+
+  for (const id of [
+    run4Warm.bestLine.championId,
+    run4Warm.bestLine.enemyBestReply.championId,
+    run4Warm.bestLine.ourFollowUpPunish.championId,
+    run4Warm.bestLine.enemyFinalMitigation.championId,
+  ]) {
+    assert.equal(locked.has(id), false, `Illegal Fearless repeat in 4-ply PV: ${id}`);
+  }
 });
 
-test('8. Adversarial Trap-Pick Detector flags blind picks that expose direct opponent comfort counters', () => {
+test('8. Adversarial Trap-Pick Detector flags blind picks exposing opponent comfort counters at both 3-ply and 4-ply', () => {
   const locked = computeFearlessLockouts(SAMPLE_GRID_PRIOR_GAMES);
-  // In Game 3 vs OPP (LCK Macro), Sylas is open & in OPP's comfort MID pool, and hard-counters Alistar!
-  const lookahead = solveAdversarialLookahead({
-    teamKey: 'C9',
-    opponentKey: 'OPP',
-    fearlessLockedSet: locked,
-    currentBans: ['Renata'],
-    ourPicks: ['Kalista'],
-    oppPicks: ['Ornn', 'Zyra'],
-    targetRole: 'SUP',
-  });
+  for (const maxDepth of [3, 4]) {
+    // In Game 3 vs OPP (LCK Macro), Sylas is open & in OPP's comfort MID pool, and hard-counters Alistar!
+    const lookahead = solveAdversarialLookahead({
+      teamKey: 'C9',
+      opponentKey: 'OPP',
+      fearlessLockedSet: locked,
+      currentBans: ['Renata'],
+      ourPicks: ['Kalista'],
+      oppPicks: ['Ornn', 'Zyra'],
+      targetRole: 'SUP',
+      maxDepth,
+    });
 
-  assert.ok(lookahead.trapPicksDetected.length >= 1, 'Expected at least 1 Trap Pick detected');
-  const alistarTrap = lookahead.trapPicksDetected.find((c) => c.championId === 'Alistar');
-  assert.ok(alistarTrap, 'Blind Alistar into open opponent comfort Sylas should be flagged as a Trap Pick');
-  assert.equal(alistarTrap.isTrapPick, true);
-  assert.equal(alistarTrap.enemyBestReply.isDirectCounter, true);
-  assert.match(alistarTrap.trapWarning, /TRAP PICK/);
+    assert.ok(lookahead.trapPicksDetected.length >= 1, `Expected Trap Pick at depth ${maxDepth}`);
+    const alistarTrap = lookahead.trapPicksDetected.find((c) => c.championId === 'Alistar');
+    assert.ok(alistarTrap, `Blind Alistar into open opponent comfort Sylas should be flagged at depth ${maxDepth}`);
+    assert.equal(alistarTrap.isTrapPick, true);
+    assert.ok(
+      alistarTrap.enemyBestReply.isDirectCounter || alistarTrap.enemyFinalMitigation?.countersPickX,
+      `Expected direct counter to Alistar at Ply 2 or Ply 4 (depth ${maxDepth})`
+    );
+    assert.match(alistarTrap.trapWarning, /TRAP PICK/);
+  }
 });
 
 test('9. 5-Axis Team Comp Radar profile computes bounded metrics and active synergies', () => {
@@ -222,7 +259,7 @@ test('11. 500-run Monte Carlo Bo5 cascade is deterministic and projects Game 3-5
   assert.ok(mc1.avgOppRoleCollapsesPerSeries > 0);
 });
 
-test('12. Live HTTP War Room Server endpoints (/api/bootstrap, /api/recommend, /api/minimax, /api/import-scrim, /api/simulate-series, /) respond cleanly', async () => {
+test('12. Live HTTP War Room Server v3.0 endpoints (/api/bootstrap, /api/recommend, /api/minimax, /api/ban-plan, /api/export-dossier, /api/import-scrim, /api/simulate-series, /) respond cleanly', async () => {
   const server = createFearlessServer();
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const { port } = server.address();
@@ -232,10 +269,11 @@ test('12. Live HTTP War Room Server endpoints (/api/bootstrap, /api/recommend, /
     const htmlRes = await fetch(`${base}/`);
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
+    assert.match(html, /v3\.0 WAR ROOM/);
     assert.match(html, /5-Axis Team Comp Radar/);
 
     const b = await (await fetch(`${base}/api/bootstrap`)).json();
-    assert.equal(b.version, '2.0.0');
+    assert.equal(b.version, '3.0.0');
     assert.ok(b.champions.length >= 55);
     assert.ok(b.synergies.length >= 25);
 
@@ -249,11 +287,14 @@ test('12. Live HTTP War Room Server endpoints (/api/bootstrap, /api/recommend, /
           ourPicks: ['Taliyah'],
           oppPicks: ['Jax', 'Wukong'],
           mode: 'PICK',
+          maxDepth: 4,
         }),
       })
     ).json();
     assert.equal(rec.fearlessLockedCount, 20);
-    assert.ok(rec.lookahead.solveTimeMs < 100);
+    assert.equal(rec.lookahead.plyDepth, 4);
+    assert.ok(rec.lookahead.prunedNodes > 0);
+    assert.ok(rec.lookahead.solveTimeMs < 120);
     assert.ok(rec.recommendations.length >= 4);
 
     const mm = await (
@@ -267,8 +308,40 @@ test('12. Live HTTP War Room Server endpoints (/api/bootstrap, /api/recommend, /
         }),
       })
     ).json();
-    assert.equal(mm.plyDepth, 3);
+    assert.equal(mm.plyDepth, 4);
     assert.ok(mm.bestLine.championId);
+    assert.ok(mm.bestLine.enemyFinalMitigation?.championId);
+
+    const bp = await (
+      await fetch(`${base}/api/ban-plan`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          opponentKey: 'OPP',
+          priorGames: SAMPLE_GRID_PRIOR_GAMES,
+          ourPicks: ['Taliyah'],
+          oppPicks: ['Ornn'],
+        }),
+      })
+    ).json();
+    assert.equal(bp.phase1Bans.length, 3);
+    assert.equal(bp.phase2Bans.length, 2);
+
+    const dosRes = await fetch(`${base}/api/export-dossier`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        opponentKey: 'OPP',
+        priorGames: SAMPLE_GRID_PRIOR_GAMES,
+        ourPicks: ['Taliyah'],
+        oppPicks: ['Ornn'],
+      }),
+    });
+    assert.equal(dosRes.status, 200);
+    assert.match(dosRes.headers.get('content-type') || '', /text\/html/);
+    assert.equal(dosRes.headers.get('x-content-type-options'), 'nosniff');
+    const dosHtml = await dosRes.text();
+    assert.match(dosHtml, /Cloud9 FearlessOS v3\.0/);
 
     const imp = await (
       await fetch(`${base}/api/import-scrim`, {
@@ -292,7 +365,7 @@ test('12. Live HTTP War Room Server endpoints (/api/bootstrap, /api/recommend, /
   }
 });
 
-test('13. Security & DoS hardening: /health, security headers, HTTP 400 malformed JSON & HTTP 413 payload cap', async () => {
+test('13. Security & DoS hardening: /health, security headers, HTTP 400 malformed JSON & HTTP 413 payload cap across v3.0 routes', async () => {
   const server = createFearlessServer();
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const { port } = server.address();
@@ -303,25 +376,211 @@ test('13. Security & DoS hardening: /health, security headers, HTTP 400 malforme
     assert.equal(healthRes.status, 200);
     assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
     assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
+    assert.equal(healthRes.headers.get('referrer-policy'), 'no-referrer');
     const health = await healthRes.json();
     assert.equal(health.ok, true);
+    assert.equal(health.version, '3.0.0');
     assert.equal(health.service, 'cloud9-fearless-os');
 
-    const badJson = await fetch(`${base}/api/recommend`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: '{bad json',
-    });
-    assert.equal(badJson.status, 400);
+    for (const endpoint of ['/api/recommend', '/api/ban-plan', '/api/export-dossier']) {
+      const badJson = await fetch(`${base}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{bad json',
+      });
+      assert.equal(badJson.status, 400, `${endpoint} must reject malformed JSON with 400`);
+      assert.equal(badJson.headers.get('x-frame-options'), 'DENY');
+    }
 
-    const tooBig = await fetch(`${base}/api/import-scrim`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pad: 'X'.repeat(280_000) }),
-    });
-    assert.equal(tooBig.status, 413);
+    for (const endpoint of ['/api/import-scrim', '/api/ban-plan', '/api/export-dossier']) {
+      const tooBig = await fetch(`${base}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pad: 'X'.repeat(280_000) }),
+      });
+      assert.equal(tooBig.status, 413, `${endpoint} must reject >256KB payload with 413`);
+    }
   } finally {
     server.closeAllConnections?.();
     await new Promise((r) => server.close(r));
   }
+});
+
+test('14. 4-Ply Alpha-Beta Pruning Equivalence & Efficiency: lossless optimality match with >=30% tree pruning in <40 ms warm', () => {
+  const locked = computeFearlessLockouts(SAMPLE_GRID_PRIOR_GAMES);
+  const common = {
+    teamKey: 'C9',
+    opponentKey: 'OPP',
+    fearlessLockedSet: locked,
+    currentBans: ['Aurora', 'Poppy'],
+    ourPicks: ['Taliyah'],
+    oppPicks: ['Ornn', 'Zyra'],
+    maxDepth: 4,
+  };
+
+  // Warmup + compare Alpha-Beta vs Unpruned 4-ply Minimax
+  const unpruned = solveAdversarialLookahead({ ...common, useAlphaBeta: false });
+  const alphaBeta = solveAdversarialLookahead({ ...common, useAlphaBeta: true });
+
+  assert.equal(unpruned.prunedNodes, 0);
+  assert.ok(alphaBeta.prunedNodes > 0, 'Alpha-Beta must prune dominated subtrees');
+  assert.ok(
+    alphaBeta.pruningEfficiencyPct >= 30,
+    `Expected >=30% Alpha-Beta pruning efficiency, got ${alphaBeta.pruningEfficiencyPct}%`
+  );
+  assert.ok(
+    alphaBeta.nodesEvaluated < unpruned.nodesEvaluated,
+    `Alpha-Beta evaluated ${alphaBeta.nodesEvaluated} vs unpruned ${unpruned.nodesEvaluated}`
+  );
+  assert.ok(alphaBeta.solveTimeMs < 40, `Warm Alpha-Beta 4-ply took ${alphaBeta.solveTimeMs} ms (budget <40 ms)`);
+
+  // Lossless optimality: exact same PV across all 4 plies and exact same candidate rankings
+  assert.equal(alphaBeta.bestLine.championId, unpruned.bestLine.championId);
+  assert.equal(alphaBeta.bestLine.minimaxScore, unpruned.bestLine.minimaxScore);
+  assert.equal(alphaBeta.bestLine.enemyBestReply.championId, unpruned.bestLine.enemyBestReply.championId);
+  assert.equal(alphaBeta.bestLine.ourFollowUpPunish.championId, unpruned.bestLine.ourFollowUpPunish.championId);
+  assert.equal(
+    alphaBeta.bestLine.enemyFinalMitigation.championId,
+    unpruned.bestLine.enemyFinalMitigation.championId
+  );
+  assert.equal(alphaBeta.evaluatedCandidates.length, unpruned.evaluatedCandidates.length);
+  for (let i = 0; i < alphaBeta.evaluatedCandidates.length; i++) {
+    assert.equal(alphaBeta.evaluatedCandidates[i].championId, unpruned.evaluatedCandidates[i].championId);
+    assert.equal(alphaBeta.evaluatedCandidates[i].minimaxScore, unpruned.evaluatedCandidates[i].minimaxScore);
+  }
+});
+
+test('15. Dynamic Fearless Phase-1 (3 Bans) & Phase-2 (2 Bans) Pinch-Ban Planner maximizes role-pool collapse legality', () => {
+  const locked = computeFearlessLockouts(SAMPLE_GRID_PRIOR_GAMES);
+  const plan = planFearlessBans({
+    teamKey: 'C9',
+    opponentKey: 'OPP',
+    priorGames: SAMPLE_GRID_PRIOR_GAMES,
+    currentBans: ['Aurora'],
+    ourPicks: ['Taliyah'],
+    oppPicks: ['Ornn'],
+  });
+
+  assert.equal(plan.phase1Bans.length, 3, 'Phase 1 must output 3 opening bans');
+  assert.equal(plan.phase2Bans.length, 2, 'Phase 2 must output 2 adaptive bans');
+  assert.equal(plan.allPlannedBans.length, 5);
+  assert.equal(new Set(plan.allPlannedBans).size, 5, 'All 5 planned bans must be distinct');
+
+  for (const cid of plan.allPlannedBans) {
+    assert.equal(locked.has(cid), false, `Ban planner selected Fearless-locked champ: ${cid}`);
+    assert.notEqual(cid, 'Aurora');
+    assert.notEqual(cid, 'Taliyah');
+    assert.notEqual(cid, 'Ornn');
+  }
+
+  // Opponent TOP is already picked (Ornn); Phase 2 should target opponent's open roles
+  for (const b2 of plan.phase2Bans) {
+    assert.notEqual(b2.targetRole, 'TOP', 'Phase 2 should not waste bans on opponent already-filled TOP role');
+  }
+
+  const cp = plan.collapseProjection;
+  assert.ok(cp.afterPhase2CollapseProbPct > cp.baselineCollapseProbPct, '5-ban plan must increase opp collapse prob');
+  assert.ok(cp.collapseGainPct > 0);
+  assert.ok(cp.afterPhase2CriticalRoles >= cp.baselineCriticalRoles);
+  assert.ok(cp.collapsedRolesCount >= 1, 'Pinch-Ban sequence should collapse at least 1 opponent role to 0 comfort picks');
+});
+
+test('16. Pinch-Ban Planner actively denies canonical Pro Synergy pairs (Kalista+Renata, Orianna+Rell, Vi+Ahri)', () => {
+  // Scenario A: Opponent already locked Kalista on Game 1 -> planner must deny Renata (Kalista+Renata wombo)
+  const planKalista = planFearlessBans({
+    teamKey: 'C9',
+    opponentKey: 'OPP',
+    priorGames: [],
+    ourPicks: ['Taliyah'],
+    oppPicks: ['Kalista'],
+  });
+  assert.ok(
+    planKalista.allPlannedBans.includes('Renata'),
+    `Expected Renata ban to break Kalista+Renata wombo, got ${planKalista.allPlannedBans.join(', ')}`
+  );
+  assert.ok(
+    planKalista.synergiesDenied.some((s) => s.pair.includes('Kalista') && s.pair.includes('Renata')),
+    'synergiesDenied must explicitly record Kalista+Renata'
+  );
+
+  // Scenario B: Fresh Game 1 vs LPL Skirmish (Vi+Ahri & Kaisa+Rakan/Rell/Nautilus pools)
+  const planLpl = planFearlessBans({
+    teamKey: 'C9',
+    opponentKey: 'LPL_SKIRMISH',
+    priorGames: [],
+    ourPicks: [],
+    oppPicks: ['Vi'],
+  });
+  assert.ok(
+    planLpl.allPlannedBans.includes('Ahri'),
+    `Expected Ahri ban to break Vi+Ahri pick combo, got ${planLpl.allPlannedBans.join(', ')}`
+  );
+  assert.ok(planLpl.synergiesDenied.some((s) => s.pair.includes('Vi') && s.pair.includes('Ahri')));
+});
+
+test('17. 1-Click Printable Coach War-Room Dossier exports all 5 sections with strict XSS sanitization', async () => {
+  assert.equal(escapeHtml(`<script>alert("x")</script>`), '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
+
+  const xssTeams = { ...TEAMS };
+  const maliciousPayload = {
+    opponentKey: 'XSS_TEST_OPP',
+    opponentName: `<script>alert('opp')</script>Evil`,
+    region: `"><img src=x onerror=alert(1)>`,
+    roster: {
+      TOP: { player: `<svg onload=alert(2)>Top`, pool: ['Rumble', 'KSante', 'Gwen', 'Ornn'] },
+      JGL: { player: `Jgl'"><script>x()</script>`, pool: ['Skarner', 'Maokai', 'Sejuani', 'Zyra'] },
+      MID: { player: 'MidSafe', pool: ['Orianna', 'Azir', 'Ahri', 'Sylas'] },
+      BOT: { player: 'BotSafe', pool: ['Ashe', 'Varus', 'Jhin', 'Kaisa'] },
+      SUP: { player: 'SupSafe', pool: ['Rell', 'Leona', 'Nautilus', 'Renata'] },
+    },
+    priorGames: SAMPLE_GRID_PRIOR_GAMES,
+  };
+  importScrimPayload(maliciousPayload, xssTeams);
+
+  const dossier = generateCoachDossier({
+    teamKey: 'C9',
+    opponentKey: 'XSS_TEST_OPP',
+    teamsMap: xssTeams,
+    priorGames: SAMPLE_GRID_PRIOR_GAMES,
+    currentBans: ['Renata'],
+    ourPicks: ['Kalista'],
+    oppPicks: ['Ornn', 'Zyra'],
+    targetRole: 'SUP',
+    maxDepth: 4,
+    matchTitle: `Finals "><script>stealCookies()</script>`,
+    coachNotes: `Watch <img src=x onerror=alert(9)> & ban Sylas!`,
+  });
+
+  assert.equal(dossier.ok, true);
+  const html = dossier.html;
+
+  // All 5 required War-Room sections present
+  assert.match(html, /Hard Fearless Lockout Vault/);
+  assert.match(html, /Phase-1 \(3 Bans\) &amp; Phase-2 \(2 Bans\) Pinch-Ban Sequence/);
+  assert.match(html, /4-Ply Alpha-Beta Adversarial Minimax Principal Variation/);
+  assert.match(html, /TRAP-PICK WARNINGS DETECTED/);
+  assert.match(html, /5-Axis Team Comp Radar Metrics/);
+  assert.match(html, /500-Run Bo5 Hard Fearless Monte Carlo Cascade/);
+
+  // Zero unescaped XSS vectors anywhere in rendered HTML tags or attributes
+  assert.equal(/<script\b/i.test(html), false, 'Dossier HTML must never contain raw <script> tags');
+  assert.equal(/<img\b/i.test(html), false, 'Dossier HTML must never contain raw <img> tags');
+  assert.equal(/<svg\b[^>]*onload/i.test(html), false, 'Dossier HTML must never contain raw <svg onload> tags');
+  assert.equal(/<[^>]*\bon(error|load)\s*=/i.test(html), false, 'Dossier HTML must never contain raw onerror/onload attributes');
+  assert.ok(html.includes('&lt;script&gt;alert(&#39;opp&#39;)&lt;/script&gt;'), 'Opponent name must be escaped');
+  assert.ok(html.includes('&lt;img src=x onerror=alert(9)&gt;'), 'Coach notes must be escaped');
+});
+
+test('18. Broadcast War Room UI (public/index.html) includes all v3.0 interactive controls & esc() XSS guard', async () => {
+  const html = await fs.readFile(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  assert.match(html, /v3\.0 WAR ROOM/);
+  assert.match(html, /btnDepth3/);
+  assert.match(html, /btnDepth4/);
+  assert.match(html, /abTelemetryBadge/);
+  assert.match(html, /banPlannerWrap/);
+  assert.match(html, /exportCoachDossier/);
+  assert.match(html, /\/api\/ban-plan/);
+  assert.match(html, /\/api\/export-dossier/);
+  assert.match(html, /function esc\(str\)/);
+  assert.match(html, /PLY 4 · ENEMY MITIGATION/);
 });

@@ -16,6 +16,8 @@ import {
   simulateBo5MonteCarlo,
 } from './fearless-engine.mjs';
 import { solveAdversarialLookahead } from './minimax-solver.mjs';
+import { planFearlessBans } from './ban-planner.mjs';
+import { generateCoachDossier } from './dossier-exporter.mjs';
 import { importScrimPayload } from './scrim-importer.mjs';
 import { fetchGridScoutingSnapshot } from './grid-client.mjs';
 
@@ -65,16 +67,17 @@ export function createFearlessServer() {
       return sendJson(res, 200, {
         ok: true,
         service: 'cloud9-fearless-os',
-        version: '2.0.0',
+        version: '3.0.0',
         champions: CHAMPIONS.length,
         synergies: PRO_SYNERGIES.length,
+        maxMinimaxDepth: 4,
       });
     }
 
     if (url.pathname === '/api/bootstrap' && req.method === 'GET') {
       const gridStatus = await fetchGridScoutingSnapshot({ teamKey: 'C9' });
       return sendJson(res, 200, {
-        version: '2.0.0',
+        version: '3.0.0',
         gridMode: gridStatus.source,
         gridStatus,
         champions: CHAMPIONS,
@@ -98,6 +101,7 @@ export function createFearlessServer() {
           oppPicks: Array.isArray(body.oppPicks) ? body.oppPicks : [],
           mode: body.mode === 'BAN' ? 'BAN' : 'PICK',
           targetRole: body.targetRole || null,
+          maxDepth: Number(body.maxDepth) === 3 ? 3 : 4,
         });
         return sendJson(res, 200, result);
       } catch (err) {
@@ -118,8 +122,59 @@ export function createFearlessServer() {
           ourPicks: Array.isArray(body.ourPicks) ? body.ourPicks : [],
           oppPicks: Array.isArray(body.oppPicks) ? body.oppPicks : [],
           targetRole: body.targetRole || null,
+          maxDepth: Number(body.maxDepth) === 3 ? 3 : 4,
         });
         return sendJson(res, 200, lookahead);
+      } catch (err) {
+        return sendJson(res, err.statusCode || 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/ban-plan' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const plan = planFearlessBans({
+          teamKey: body.teamKey || 'C9',
+          opponentKey: body.opponentKey || 'OPP',
+          teamsMap: TEAMS,
+          priorGames: Array.isArray(body.priorGames) ? body.priorGames : [],
+          currentBans: Array.isArray(body.currentBans) ? body.currentBans : [],
+          ourPicks: Array.isArray(body.ourPicks) ? body.ourPicks : [],
+          oppPicks: Array.isArray(body.oppPicks) ? body.oppPicks : [],
+        });
+        return sendJson(res, 200, plan);
+      } catch (err) {
+        return sendJson(res, err.statusCode || 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/export-dossier' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const dossier = generateCoachDossier({
+          teamKey: body.teamKey || 'C9',
+          opponentKey: body.opponentKey || 'OPP',
+          teamsMap: TEAMS,
+          priorGames: Array.isArray(body.priorGames) ? body.priorGames : [],
+          currentBans: Array.isArray(body.currentBans) ? body.currentBans : [],
+          ourPicks: Array.isArray(body.ourPicks) ? body.ourPicks : [],
+          oppPicks: Array.isArray(body.oppPicks) ? body.oppPicks : [],
+          targetRole: body.targetRole || null,
+          maxDepth: Number(body.maxDepth) === 3 ? 3 : 4,
+          currentOurScore: body.currentOurScore ?? null,
+          currentOppScore: body.currentOppScore ?? null,
+          matchTitle: typeof body.matchTitle === 'string' ? body.matchTitle.slice(0, 140) : '',
+          coachNotes: typeof body.coachNotes === 'string' ? body.coachNotes.slice(0, 2000) : '',
+        });
+        if (body.format === 'json') {
+          return sendJson(res, 200, dossier);
+        }
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Content-Disposition': `inline; filename="${dossier.filename}"`,
+          ...SEC_HEADERS,
+        });
+        return res.end(dossier.html);
       } catch (err) {
         return sendJson(res, err.statusCode || 400, { error: err.message });
       }
@@ -175,6 +230,6 @@ if (isMain) {
   const port = Number(process.env.PORT || 3388);
   const server = createFearlessServer();
   server.listen(port, () =>
-    console.log(`Cloud9 FearlessOS v2.0 War Room live on http://localhost:${port}`)
+    console.log(`Cloud9 FearlessOS v3.0 War Room live on http://localhost:${port}`)
   );
 }
