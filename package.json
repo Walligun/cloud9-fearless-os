@@ -1,0 +1,14 @@
+{
+  "name": "cloud9-fearless-os",
+  "version": "1.0.0",
+  "description": "Cloud9 FearlessOS — Bo5 Hard Fearless Draft AI Coach, GRID-Schema Scouting Engine & Champion Pool Depletion Simulator (Cloud9 x JetBrains Hackathon US$25,000)",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test \"tests/*.test.mjs\""
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

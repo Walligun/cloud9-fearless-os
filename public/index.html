@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud9 FearlessOS — Hard Fearless Bo5 Draft AI Coach (Cloud9 × JetBrains)</title>
+<style>
+  :root { --bg: #050a14; --panel: #0b1426; --card: #12203a; --line: #1e3357; --c9: #00aeef; --red: #ef4444; --green: #10b981; --amber: #f59e0b; --ink: #f8fafc; --muted: #94a3b8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 48px; }
+  header { background: linear-gradient(125deg, #040914 0%, #072242 58%, #02577a 100%); border-bottom: 2px solid var(--c9); padding: 18px 22px; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 18px; }
+  .hrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 1.45rem; font-weight: 900; letter-spacing: -.01em; }
+  .sub { font-size: .83rem; color: #bae6fd; margin-top: 2px; }
+  .pill { font-size: .72rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(0,174,239,.2); border: 1px solid rgba(0,174,239,.55); color: #7dd3fc; }
+  .grid-main { display: grid; grid-template-columns: 1.15fr 1.15fr .95fr; gap: 14px; margin-top: 16px; }
+  @media (max-width: 1020px) { .grid-main { grid-template-columns: 1fr; } }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .box h2 { font-size: .96rem; color: #7dd3fc; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .btn { background: var(--c9); color: #021426; border: none; padding: 7px 12px; border-radius: 8px; font-weight: 800; font-size: .8rem; cursor: pointer; }
+  .btn-ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: .77rem; cursor: pointer; }
+  .btn-ghost.active { background: var(--c9); color: #021426; border-color: var(--c9); }
+  .btn-red { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid var(--red); }
+  .locked-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip-lock { font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.42); color: #fecaca; text-decoration: line-through; }
+  .slot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .slot { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .8rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .slot.blue { border-left: 3px solid var(--c9); }
+  .slot.red { border-left: 3px solid var(--red); }
+  .rec { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; margin-bottom: 9px; }
+  .rec-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .score { font-size: 1.05rem; font-weight: 900; color: var(--green); }
+  .bar-bg { height: 7px; background: #07101f; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--c9), var(--green)); }
+  .dep-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 9px; background: var(--card); border-radius: 8px; margin-bottom: 6px; font-size: .78rem; }
+  .CRITICAL { color: #fca5a5; font-weight: 800; }
+  .WARNING { color: #fde68a; font-weight: 800; }
+  .HEALTHY { color: #6ee7b7; font-weight: 800; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap hrow">
+    <div>
+      <h1>☁️ Cloud9 FearlessOS — Bo5 Hard Fearless Draft War Room</h1>
+      <div class="sub">Cloud9 × JetBrains: Sky's The Limit Hackathon (US$25,000 + GDC 2027) · GRID-Schema Pro Scouting &amp; Pool-Depletion AI Coach</div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="pill" id="gridTag">GRID Schema Ready</span>
+      <span class="pill" id="winProbPill">Est. Win Prob: --%</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="box" style="margin-top:14px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <strong style="color:#7dd3fc">🔥 Hard Fearless Series Lockout Vault (Game 3 Active — 20 Champions Permanently Locked Out!)</strong>
+        <div style="font-size:.77rem;color:var(--muted)">Every champion picked in Games 1–2 by EITHER team is permanently removed for the rest of the Bo5.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-ghost" onclick="loadSeriesPreset(0)">Game 1 (Fresh)</button>
+        <button class="btn-ghost" onclick="loadSeriesPreset(1)">Game 2 (10 Locked)</button>
+        <button class="btn-ghost active" id="btnG3" onclick="loadSeriesPreset(2)">Game 3 (20 Locked!)</button>
+        <button class="btn" onclick="exportBrief()">📋 Export Coach Brief</button>
+      </div>
+    </div>
+    <div class="locked-strip" id="lockedStrip"></div>
+  </div>
+
+  <div class="grid-main">
+    <!-- COLUMN 1: LIVE STAGE DRAFT -->
+    <section class="box">
+      <h2>🎯 Live Game Draft Board <button class="btn-ghost" onclick="clearCurrentGame()">↺ Reset Game</button></h2>
+      <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">Bans (Click any champion below to ban or pick): <span id="banList" style="color:#fca5a5">None</span></div>
+      <div class="slot-row">
+        <div>
+          <div style="font-size:.75rem;font-weight:800;color:var(--c9);margin-bottom:6px">CLOUD9 KIA (OUR PICKS)</div>
+          <div id="ourSlots"></div>
+        </div>
+        <div>
+          <div style="font-size:.75rem;font-weight:800;color:#fca5a5;margin-bottom:6px">OPPONENT SQUAD</div>
+          <div id="oppSlots"></div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="font-size:.76rem;color:var(--muted);margin-bottom:6px">Quick Add Opponent Pick (Test live counter-draft recalculation!):</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="oppQuick"></div>
+      </div>
+    </section>
+
+    <!-- COLUMN 2: AI COACH RECOMMENDATIONS -->
+    <section class="box">
+      <h2>
+        🧠 FearlessOS Coach Engine
+        <div style="display:flex;gap:6px">
+          <button class="btn-ghost active" id="mPick" onclick="setMode('PICK')">Best Picks</button>
+          <button class="btn-ghost" id="mBan" onclick="setMode('BAN')">Pinch Bans</button>
+        </div>
+      </h2>
+      <div id="recs"></div>
+    </section>
+
+    <!-- COLUMN 3: POOL DEPLETION + MONTE CARLO + TACTICAL MAP -->
+    <section class="box">
+      <h2>🎲 500-Run Bo5 Monte Carlo Cascade <button class="btn" onclick="runMonteCarlo()">Run Sim</button></h2>
+      <div id="mcBox" style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.78rem">
+        Loading 500-run Hard Fearless cascade...
+      </div>
+      <h2>🗺️ Summoner's Rift Tactical Priority Map</h2>
+      <canvas id="riftMap" width="320" height="220" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#071324;margin-bottom:14px;display:block"></canvas>
+      <h2>⚠️ Opponent Fearless Pool Collapse</h2>
+      <div id="oppDep"></div>
+      <h2 style="margin-top:14px">🛡️ Cloud9 Remaining Comfort Pool</h2>
+      <div id="ourDep"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+let BOOT = null;
+let priorGames = [];
+let currentBans = ['Aurora', 'Poppy'];
+let ourPicks = ['Taliyah'];
+let oppPicks = ['Ornn', 'Zyra'];
+let mode = 'PICK';
+let lastResult = null;
+
+async function init() {
+  const res = await fetch('/api/bootstrap');
+  BOOT = await res.json();
+  document.getElementById('gridTag').textContent = BOOT.gridMode;
+  priorGames = BOOT.samplePriorGames.slice(0, 2);
+  renderOppQuick();
+  refresh();
+}
+function loadSeriesPreset(n) {
+  priorGames = BOOT.samplePriorGames.slice(0, n);
+  ourPicks = n === 2 ? ['Taliyah'] : [];
+  oppPicks = n === 2 ? ['Ornn', 'Zyra'] : [];
+  currentBans = n === 2 ? ['Poppy', 'Yone'] : [];
+  refresh();
+}
+function clearCurrentGame() { ourPicks = []; oppPicks = []; currentBans = []; refresh(); }
+function setMode(m) {
+  mode = m;
+  document.getElementById('mPick').classList.toggle('active', m === 'PICK');
+  document.getElementById('mBan').classList.toggle('active', m === 'BAN');
+  refresh();
+}
+function addOur(id) { if (ourPicks.length < 5 && !ourPicks.includes(id)) { ourPicks.push(id); refresh(); } }
+function addBan(id) { if (currentBans.length < 10 && !currentBans.includes(id)) { currentBans.push(id); refresh(); } }
+function addOpp(id) { if (oppPicks.length < 5 && !oppPicks.includes(id)) { oppPicks.push(id); refresh(); } }
+
+function renderOppQuick() {
+  const sample = ['Ornn', 'Zyra', 'Sylas', 'Xayah', 'Renata', 'Braum', 'Corki'];
+  document.getElementById('oppQuick').innerHTML = sample.map(id => `<button class="btn-ghost" onclick="addOpp('${id}')">+ Opp ${id}</button>`).join('');
+}
+
+async function refresh() {
+  const res = await fetch('/api/recommend', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ teamKey:'C9', opponentKey:'OPP', priorGames, currentBans, ourPicks, oppPicks, mode })
+  });
+  const d = await res.json();
+  lastResult = d;
+  document.getElementById('winProbPill').textContent = `Est. Win Prob: ${d.estimatedWinProbability}%`;
+  document.getElementById('lockedStrip').innerHTML = d.fearlessLocked.length
+    ? d.fearlessLocked.map(id => `<span class="chip-lock">🔒 ${id}</span>`).join('')
+    : '<span style="font-size:.78rem;color:var(--green)">No prior lockouts yet (Game 1 fresh draft)</span>';
+  document.getElementById('banList').textContent = currentBans.length ? currentBans.join(', ') : 'None';
+
+  document.getElementById('ourSlots').innerHTML = [0,1,2,3,4].map(i => `<div class="slot blue"><strong>B${i+1}</strong><span>${ourPicks[i] || '— Open —'}</span></div>`).join('');
+  document.getElementById('oppSlots').innerHTML = [0,1,2,3,4].map(i => `<div class="slot red"><strong>R${i+1}</strong><span>${oppPicks[i] || '— Open —'}</span></div>`).join('');
+
+  document.getElementById('recs').innerHTML = d.recommendations.map(r => `
+    <div class="rec">
+      <div class="rec-top">
+        <div><strong>${r.name}</strong> <span class="pill" style="margin-left:5px">${r.role} · ${r.dmg}</span></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="score">${r.score}</span>
+          <button class="btn" onclick="${mode==='PICK'?`addOur('${r.championId}')`:`addBan('${r.championId}')`}">${mode==='PICK'?'Lock Pick':'Lock Ban'}</button>
+        </div>
+      </div>
+      <div style="font-size:.76rem;color:#cbd5e1;margin-top:5px">${r.reasons.join(' · ')}</div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, r.score)}%"></div></div>
+    </div>
+  `).join('') || '<div style="color:var(--muted);font-size:.82rem">All 5 roles filled!</div>';
+
+  const renderDep = (dep) => Object.entries(dep.byRole).map(([role, info]) => `
+    <div class="dep-row">
+      <div><strong>${role}</strong> <span style="color:var(--muted)">(${info.player})</span><br><span style="font-size:.72rem;color:#94a3b8">Left: ${info.remaining.join(', ') || 'NONE!'}</span></div>
+      <span class="${info.risk}">${info.remaining.length}/${info.total} ${info.risk}</span>
+    </div>
+  `).join('');
+  document.getElementById('oppDep').innerHTML = renderDep(d.oppDepletion);
+  document.getElementById('ourDep').innerHTML = renderDep(d.ourDepletion);
+  drawRiftMap(d);
+  runMonteCarlo();
+}
+
+async function runMonteCarlo() {
+  const res = await fetch('/api/simulate-series', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ priorGames, currentOurScore: priorGames.length >= 2 ? 1 : 0, currentOppScore: priorGames.length >= 2 ? 1 : 0, runs: 500 })
+  });
+  const m = await res.json();
+  document.getElementById('mcBox').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <span>Bo5 Series Win Prob (500 sims):</span>
+      <strong style="font-size:1.15rem;color:#34d399">${m.seriesWinProbability}%</strong>
+    </div>
+    <div style="color:#94a3b8;margin-top:4px">
+      G3: <strong>${m.projectedGameWinRates.game3 ?? '--'}%</strong> ·
+      G4: <strong>${m.projectedGameWinRates.game4 ?? '--'}%</strong> ·
+      G5: <strong style="color:#7dd3fc">${m.projectedGameWinRates.game5 ?? '--'}%</strong>
+    </div>
+    <div style="color:#fde68a;margin-top:4px">Avg Opp Role Collapses by G5: <strong>${m.avgOppRoleCollapsesPerSeries}</strong> · Silver Scrapes: ${m.silverScrapesRatePct}%</div>
+  `;
+}
+
+function drawRiftMap(d) {
+  const cv = document.getElementById('riftMap');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  // Dark tactical grid
+  ctx.strokeStyle = 'rgba(0,174,239,0.12)';
+  for (let x = 0; x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 24) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  // River diagonal
+  ctx.strokeStyle = 'rgba(56,189,248,0.38)'; ctx.lineWidth = 14;
+  ctx.beginPath(); ctx.moveTo(42, 24); ctx.lineTo(W - 42, H - 24); ctx.stroke();
+  // Lanes (Top, Mid, Bot)
+  ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(28, H - 28); ctx.lineTo(28, 28); ctx.lineTo(W - 28, 28); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(28, H - 28); ctx.lineTo(W - 28, H - 28); ctx.lineTo(W - 28, 28); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(28, H - 28); ctx.lineTo(W - 28, 28); ctx.stroke();
+  // Bases
+  ctx.fillStyle = '#00aeef'; ctx.beginPath(); ctx.arc(28, H - 28, 12, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(W - 28, 28, 12, 0, Math.PI*2); ctx.fill();
+  // Dynamic Priority Heat Zones driven by drafted comp profile!
+  const drawZone = (x, y, r, color, label) => {
+    const g = ctx.createRadialGradient(x, y, 4, x, y, r);
+    g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, x, y + 3);
+  };
+  const grubStrong = d.ourComp.earlyScore >= d.oppComp.earlyScore;
+  const drakeStrong = d.ourComp.engageScore >= d.oppComp.engageScore;
+  drawZone(112, 66, 36, grubStrong ? 'rgba(0,174,239,0.58)' : 'rgba(239,68,68,0.5)', grubStrong ? 'C9 GRUBS' : 'OPP GRUBS');
+  drawZone(208, 152, 36, drakeStrong ? 'rgba(16,185,129,0.55)' : 'rgba(239,68,68,0.5)', drakeStrong ? 'C9 DRAKE' : 'OPP DRAKE');
+  drawZone(160, 110, 28, d.ourComp.scalingScore >= 32 ? 'rgba(56,189,248,0.45)' : 'rgba(245,158,11,0.45)', 'MID PRIO');
+}
+
+function exportBrief() {
+  if (!lastResult) return;
+  const top = lastResult.recommendations.slice(0, 3).map(r => `- ${r.name} (${r.role}, score ${r.score}): ${r.reasons.join('; ')}`).join('\n');
+  const txt = `CLOUD9 FEARLESSOS SCOUTING BRIEF\nLocked Out Champions (${lastResult.fearlessLockedCount}): ${lastResult.fearlessLocked.join(', ')}\nEst. Win Prob: ${lastResult.estimatedWinProbability}%\nTop ${lastResult.mode} Recommendations:\n${top}`;
+  navigator.clipboard.writeText(txt).then(() => alert('Copied Cloud9 Coach Brief to clipboard!'));
+}
+init();
+</script>
+</body>
+</html>
