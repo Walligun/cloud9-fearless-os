@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHAMPIONS, TEAMS, SAMPLE_GRID_PRIOR_GAMES } from './grid-data.mjs';
 import { recommendDraftActions, simulateBo5MonteCarlo } from './fearless-engine.mjs';
+import { fetchGridScoutingSnapshot } from './grid-client.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -20,9 +21,11 @@ export function createFearlessServer() {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
     if (url.pathname === '/api/bootstrap' && req.method === 'GET') {
+      const gridStatus = await fetchGridScoutingSnapshot({ teamKey: 'C9' });
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({
-        gridMode: process.env.GRID_API_KEY ? 'LIVE_GRID_API' : 'GRID_COMPATIBLE_PRO_SIMULATION',
+        gridMode: gridStatus.source,
+        gridStatus,
         champions: CHAMPIONS,
         teams: TEAMS,
         samplePriorGames: SAMPLE_GRID_PRIOR_GAMES,

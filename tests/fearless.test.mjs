@@ -2,7 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computeFearlessLockouts, recommendDraftActions, analyzePoolDepletion, simulateBo5MonteCarlo } from '../src/fearless-engine.mjs';
 import { SAMPLE_GRID_PRIOR_GAMES } from '../src/grid-data.mjs';
+import { fetchGridScoutingSnapshot, buildGridRequestPayload } from '../src/grid-client.mjs';
 import { createFearlessServer } from '../src/server.mjs';
+
+test('GRID GraphQL adapter builds valid Central Data query and gracefully handles offline snapshot', async () => {
+  const req = buildGridRequestPayload({ teamId: 'grid-team-c9-lol', limit: 3 });
+  assert.match(req.query, /allSeries/);
+  assert.equal(req.variables.first, 3);
+  const snap = await fetchGridScoutingSnapshot({ teamKey: 'C9', apiKey: '' });
+  assert.equal(snap.source, 'GRID_COMPATIBLE_OFFLINE_SNAPSHOT');
+  assert.equal(snap.priorGamesLoaded, 2);
+});
 
 test('500-run Monte Carlo Bo5 cascade projects series win rate and pool collapses', () => {
   const mc = simulateBo5MonteCarlo({ priorGames: SAMPLE_GRID_PRIOR_GAMES, currentOurScore: 1, currentOppScore: 1, runs: 500 });
