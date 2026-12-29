@@ -1,7 +1,7 @@
 {
   "name": "cloud9-fearless-os",
-  "version": "1.0.0",
-  "description": "Cloud9 FearlessOS — Bo5 Hard Fearless Draft AI Coach, GRID-Schema Scouting Engine & Champion Pool Depletion Simulator (Cloud9 x JetBrains Hackathon US$25,000)",
+  "version": "2.0.0",
+  "description": "Cloud9 FearlessOS v2.0 — Bo5 Hard Fearless Draft War Room, 3-Ply Adversarial Minimax Solver, GRID Scrim Importer & 500-Run Monte Carlo AI Coach (Cloud9 x JetBrains Hackathon)",
   "type": "module",
   "scripts": {
     "start": "node src/server.mjs",

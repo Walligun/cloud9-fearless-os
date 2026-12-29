@@ -2,8 +2,21 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CHAMPIONS, TEAMS, SAMPLE_GRID_PRIOR_GAMES } from './grid-data.mjs';
-import { recommendDraftActions, simulateBo5MonteCarlo } from './fearless-engine.mjs';
+import {
+  CHAMPIONS,
+  PRO_SYNERGIES,
+  TEAMS,
+  SAMPLE_GRID_PRIOR_GAMES,
+  EXTENDED_GAME_3_SAMPLE,
+  SAMPLE_SCRIM_PAYLOADS,
+} from './grid-data.mjs';
+import {
+  computeFearlessLockouts,
+  recommendDraftActions,
+  simulateBo5MonteCarlo,
+} from './fearless-engine.mjs';
+import { solveAdversarialLookahead } from './minimax-solver.mjs';
+import { importScrimPayload } from './scrim-importer.mjs';
 import { fetchGridScoutingSnapshot } from './grid-client.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -17,19 +30,27 @@ export function createFearlessServer() {
     return raw ? JSON.parse(raw) : {};
   }
 
+  function sendJson(res, status, data) {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(data));
+  }
+
   return http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
     if (url.pathname === '/api/bootstrap' && req.method === 'GET') {
       const gridStatus = await fetchGridScoutingSnapshot({ teamKey: 'C9' });
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({
+      return sendJson(res, 200, {
+        version: '2.0.0',
         gridMode: gridStatus.source,
         gridStatus,
         champions: CHAMPIONS,
+        synergies: PRO_SYNERGIES,
         teams: TEAMS,
         samplePriorGames: SAMPLE_GRID_PRIOR_GAMES,
-      }));
+        extendedGame3Sample: EXTENDED_GAME_3_SAMPLE,
+        sampleScrimPayloads: SAMPLE_SCRIM_PAYLOADS,
+      });
     }
 
     if (url.pathname === '/api/recommend' && req.method === 'POST') {
@@ -45,11 +66,43 @@ export function createFearlessServer() {
           mode: body.mode === 'BAN' ? 'BAN' : 'PICK',
           targetRole: body.targetRole || null,
         });
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify(result));
+        return sendJson(res, 200, result);
       } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ error: err.message }));
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/minimax' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const locked = computeFearlessLockouts(Array.isArray(body.priorGames) ? body.priorGames : []);
+        const lookahead = solveAdversarialLookahead({
+          teamKey: body.teamKey || 'C9',
+          opponentKey: body.opponentKey || 'OPP',
+          teamsMap: TEAMS,
+          fearlessLockedSet: locked,
+          currentBans: Array.isArray(body.currentBans) ? body.currentBans : [],
+          ourPicks: Array.isArray(body.ourPicks) ? body.ourPicks : [],
+          oppPicks: Array.isArray(body.oppPicks) ? body.oppPicks : [],
+          targetRole: body.targetRole || null,
+        });
+        return sendJson(res, 200, lookahead);
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/import-scrim' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const payload = body?.payload && typeof body.payload === 'object' ? body.payload : body;
+        const imported = importScrimPayload(payload, TEAMS);
+        return sendJson(res, 200, {
+          ...imported,
+          teams: TEAMS,
+        });
+      } catch (err) {
+        return sendJson(res, 400, { error: err.message });
       }
     }
 
@@ -64,22 +117,22 @@ export function createFearlessServer() {
           currentOppScore: Number(body.currentOppScore ?? 1),
           runs: Math.min(2000, Math.max(100, Number(body.runs || 500))),
         });
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify(sim));
+        return sendJson(res, 200, sim);
       } catch (err) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        return res.end(JSON.stringify({ error: err.message }));
+        return sendJson(res, 400, { error: err.message });
       }
     }
 
-    const filePath = url.pathname === '/' ? path.join(PUBLIC_DIR, 'index.html') : path.join(PUBLIC_DIR, path.basename(url.pathname));
+    const filePath =
+      url.pathname === '/'
+        ? path.join(PUBLIC_DIR, 'index.html')
+        : path.join(PUBLIC_DIR, path.basename(url.pathname));
     try {
       const html = await fs.readFile(filePath, 'utf8');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       return res.end(html);
     } catch {
-      res.writeHead(404, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ error: 'Not found' }));
+      return sendJson(res, 404, { error: 'Not found' });
     }
   });
 }
@@ -88,5 +141,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const port = Number(process.env.PORT || 3388);
   const server = createFearlessServer();
-  server.listen(port, () => console.log(`Cloud9 FearlessOS War Room live on http://localhost:${port}`));
+  server.listen(port, () =>
+    console.log(`Cloud9 FearlessOS v2.0 War Room live on http://localhost:${port}`)
+  );
 }

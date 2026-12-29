@@ -3,221 +3,1019 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cloud9 FearlessOS — Hard Fearless Bo5 Draft AI Coach (Cloud9 × JetBrains)</title>
+<title>Cloud9 FearlessOS v2.0 — Bo5 Hard Fearless Draft War Room &amp; 3-Ply Minimax AI Coach</title>
 <style>
-  :root { --bg: #050a14; --panel: #0b1426; --card: #12203a; --line: #1e3357; --c9: #00aeef; --red: #ef4444; --green: #10b981; --amber: #f59e0b; --ink: #f8fafc; --muted: #94a3b8; }
+  :root {
+    --bg: #030711;
+    --panel: #091224;
+    --card: #101f38;
+    --card-hi: #152847;
+    --line: #1d3559;
+    --c9: #00aeef;
+    --c9-hi: #38bdf8;
+    --red: #ef4444;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --ink: #f8fafc;
+    --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 48px; }
-  header { background: linear-gradient(125deg, #040914 0%, #072242 58%, #02577a 100%); border-bottom: 2px solid var(--c9); padding: 18px 22px; }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 18px; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    background: radial-gradient(circle at 18% 0%, #071e3d 0%, var(--bg) 42%);
+    color: var(--ink);
+    padding-bottom: 52px;
+    line-height: 1.38;
+  }
+  header {
+    background: linear-gradient(120deg, #030813 0%, #07203f 56%, #034d6e 100%);
+    border-bottom: 2px solid var(--c9);
+    padding: 15px 20px;
+    box-shadow: 0 8px 30px rgba(0, 174, 239, 0.14);
+  }
+  .wrap { max-width: 1380px; margin: 0 auto; padding: 0 16px; }
   .hrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 1.45rem; font-weight: 900; letter-spacing: -.01em; }
-  .sub { font-size: .83rem; color: #bae6fd; margin-top: 2px; }
-  .pill { font-size: .72rem; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(0,174,239,.2); border: 1px solid rgba(0,174,239,.55); color: #7dd3fc; }
-  .grid-main { display: grid; grid-template-columns: 1.15fr 1.15fr .95fr; gap: 14px; margin-top: 16px; }
-  @media (max-width: 1020px) { .grid-main { grid-template-columns: 1fr; } }
-  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
-  .box h2 { font-size: .96rem; color: #7dd3fc; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .btn { background: var(--c9); color: #021426; border: none; padding: 7px 12px; border-radius: 8px; font-weight: 800; font-size: .8rem; cursor: pointer; }
-  .btn-ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: .77rem; cursor: pointer; }
-  .btn-ghost.active { background: var(--c9); color: #021426; border-color: var(--c9); }
-  .btn-red { background: rgba(239,68,68,.2); color: #fca5a5; border: 1px solid var(--red); }
-  .locked-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip-lock { font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.42); color: #fecaca; text-decoration: line-through; }
-  .slot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-  .slot { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .8rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  h1 { font-size: 1.38rem; font-weight: 900; letter-spacing: -.015em; display: flex; align-items: center; gap: 8px; }
+  .v-badge { font-family: var(--mono); font-size: .72rem; background: var(--c9); color: #021324; padding: 2px 8px; border-radius: 6px; font-weight: 900; }
+  .sub { font-size: .8rem; color: #bae6fd; margin-top: 3px; }
+  .pill {
+    font-family: var(--mono);
+    font-size: .71rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 174, 239, 0.16);
+    border: 1px solid rgba(0, 174, 239, 0.52);
+    color: #7dd3fc;
+    white-space: nowrap;
+  }
+  .pill.green { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+  .pill.amber { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.6); color: #fde68a; }
+  .pill.red { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.58); color: #fca5a5; }
+
+  .top-strip { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; margin-top: 14px; }
+  .grid-main { display: grid; grid-template-columns: 1.05fr 1.28fr 1.02fr; gap: 14px; margin-top: 14px; align-items: start; }
+  @media (max-width: 1120px) {
+    .top-strip { grid-template-columns: 1fr; }
+    .grid-main { grid-template-columns: 1fr; }
+  }
+
+  .box {
+    background: rgba(9, 18, 36, 0.94);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    padding: 14px 15px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
+  }
+  .box h2 {
+    font-size: .92rem;
+    font-weight: 800;
+    color: #7dd3fc;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: .01em;
+  }
+
+  .btn {
+    background: var(--c9);
+    color: #021426;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: .77rem;
+    cursor: pointer;
+    transition: transform .08s, filter .12s;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: scale(0.98); }
+  .btn-amber { background: var(--amber); color: #1c1102; }
+  .btn-ghost {
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: .75rem;
+    cursor: pointer;
+    transition: border-color .12s, background .12s;
+  }
+  .btn-ghost:hover { border-color: var(--c9); }
+  .btn-ghost.active { background: var(--c9); color: #021426; border-color: var(--c9); font-weight: 800; }
+  .btn-mini {
+    font-size: .68rem;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: #0b172c;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+  .btn-mini.c9:hover { background: var(--c9); color: #021324; border-color: var(--c9); }
+  .btn-mini.opp:hover { background: var(--red); color: #fff; border-color: var(--red); }
+  .btn-mini.ban:hover { background: var(--amber); color: #1a1002; border-color: var(--amber); }
+
+  .locked-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; max-height: 76px; overflow-y: auto; }
+  .chip-lock {
+    font-size: .7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: #fecaca;
+    text-decoration: line-through;
+  }
+  .chip-ban {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .71rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+    cursor: pointer;
+  }
+
+  .slot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 8px; }
+  .slot {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 9px;
+    font-size: .78rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    min-height: 35px;
+  }
   .slot.blue { border-left: 3px solid var(--c9); }
   .slot.red { border-left: 3px solid var(--red); }
-  .rec { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; margin-bottom: 9px; }
-  .rec-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .score { font-size: 1.05rem; font-weight: 900; color: var(--green); }
-  .bar-bg { height: 7px; background: #07101f; border-radius: 999px; overflow: hidden; margin-top: 5px; }
+  .slot-x { color: var(--muted); cursor: pointer; font-weight: 900; margin-left: 6px; padding: 0 4px; }
+  .slot-x:hover { color: #fca5a5; }
+
+  .champ-drawer {
+    margin-top: 10px;
+    background: #07101f;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px;
+  }
+  .champ-list {
+    max-height: 235px;
+    overflow-y: auto;
+    margin-top: 7px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .champ-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 8px;
+    background: var(--card);
+    border: 1px solid rgba(29, 53, 89, 0.7);
+    border-radius: 7px;
+    font-size: .75rem;
+  }
+  .search-in {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 6px 9px;
+    border-radius: 7px;
+    font-size: .76rem;
+    margin-top: 6px;
+  }
+
+  /* 3-PLY MINIMAX TREE CARD */
+  .tree-card {
+    background: linear-gradient(145deg, #0b1930 0%, #071122 100%);
+    border: 1px solid rgba(0, 174, 239, 0.48);
+    border-radius: 11px;
+    padding: 11px 12px;
+    margin-bottom: 11px;
+  }
+  .tree-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 6px;
+    align-items: stretch;
+    margin-top: 8px;
+  }
+  @media (max-width: 680px) { .tree-grid { grid-template-columns: 1fr; } .tree-arrow { display: none; } }
+  .tree-node {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 8px 9px;
+    font-size: .74rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .tree-node.ply1 { border-top: 3px solid var(--c9); }
+  .tree-node.ply2 { border-top: 3px solid var(--red); }
+  .tree-node.ply3 { border-top: 3px solid var(--green); }
+  .tree-arrow { display: flex; align-items: center; color: #64748b; font-weight: 900; font-size: .95rem; }
+  .ply-tag { font-family: var(--mono); font-size: .64rem; font-weight: 800; letter-spacing: .03em; color: var(--muted); }
+  .trap-banner {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+    font-size: .74rem;
+  }
+
+  /* RECOMMENDATION CARDS */
+  .rec {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color .12s, background .12s;
+  }
+  .rec:hover { border-color: var(--c9); background: var(--card-hi); }
+  .rec.selected { border-color: var(--c9); box-shadow: 0 0 0 1px rgba(0, 174, 239, 0.45); }
+  .rec.trap { border-color: rgba(245, 158, 11, 0.72); background: linear-gradient(90deg, rgba(245,158,11,0.09), var(--card)); }
+  .rec-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .score { font-family: var(--mono); font-size: 1.02rem; font-weight: 900; color: var(--green); }
+  .score.trap-score { color: var(--amber); }
+  .bar-bg { height: 6px; background: #060d1a; border-radius: 999px; overflow: hidden; margin-top: 6px; }
   .bar-fill { height: 100%; background: linear-gradient(90deg, var(--c9), var(--green)); }
-  .dep-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 9px; background: var(--card); border-radius: 8px; margin-bottom: 6px; font-size: .78rem; }
-  .CRITICAL { color: #fca5a5; font-weight: 800; }
-  .WARNING { color: #fde68a; font-weight: 800; }
-  .HEALTHY { color: #6ee7b7; font-weight: 800; }
+  .bar-fill.trap-bar { background: linear-gradient(90deg, var(--amber), var(--red)); }
+  .factor-strip { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+  .f-tag { font-family: var(--mono); font-size: .65rem; padding: 1px 6px; border-radius: 4px; background: #081223; color: #94a3b8; border: 1px solid #172b4a; }
+
+  .dep-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 9px;
+    background: var(--card);
+    border-radius: 8px;
+    margin-bottom: 5px;
+    font-size: .75rem;
+  }
+  .CRITICAL { color: #fca5a5; font-weight: 800; font-family: var(--mono); }
+  .WARNING { color: #fde68a; font-weight: 800; font-family: var(--mono); }
+  .HEALTHY { color: #6ee7b7; font-weight: 800; font-family: var(--mono); }
+
+  /* MODAL & TOAST */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 16, 0.82);
+    backdrop-filter: blur(4px);
+    z-index: 90;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: var(--panel);
+    border: 1px solid var(--c9);
+    border-radius: 14px;
+    max-width: 720px;
+    width: 100%;
+    padding: 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  }
+  .scrim-ta {
+    width: 100%;
+    height: 250px;
+    background: #050b16;
+    color: #bae6fd;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: .74rem;
+    margin-top: 10px;
+    resize: vertical;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #06283d;
+    border: 1px solid var(--c9);
+    color: #e0f2fe;
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-size: .8rem;
+    font-weight: 700;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s;
+    z-index: 120;
+  }
+  .toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap hrow">
     <div>
-      <h1>☁️ Cloud9 FearlessOS — Bo5 Hard Fearless Draft War Room</h1>
-      <div class="sub">Cloud9 × JetBrains: Sky's The Limit Hackathon (US$25,000 + GDC 2027) · GRID-Schema Pro Scouting &amp; Pool-Depletion AI Coach</div>
+      <h1>☁️ Cloud9 FearlessOS <span class="v-badge">v2.0 WAR ROOM</span></h1>
+      <div class="sub">Cloud9 × JetBrains Hackathon · Bo5 Hard Fearless Draft Coach · 3-Ply Adversarial Minimax Solver · GRID Scrim Engine</div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
       <span class="pill" id="gridTag">GRID Schema Ready</span>
-      <span class="pill" id="winProbPill">Est. Win Prob: --%</span>
+      <span class="pill" id="poolMetaTag">58 Champs · 28 Synergies</span>
+      <span class="pill amber" id="minimaxTag">3-Ply Minimax: -- ms</span>
+      <span class="pill green" id="winProbPill">C9 Win Prob: --%</span>
     </div>
   </div>
 </header>
 
 <main class="wrap">
-  <div class="box" style="margin-top:14px">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
-      <div>
-        <strong style="color:#7dd3fc">🔥 Hard Fearless Series Lockout Vault (Game 3 Active — 20 Champions Permanently Locked Out!)</strong>
-        <div style="font-size:.77rem;color:var(--muted)">Every champion picked in Games 1–2 by EITHER team is permanently removed for the rest of the Bo5.</div>
+  <!-- TOP CONTROL STRIP: OPPONENT SCOUTING SELECTOR + FEARLESS SERIES VAULT -->
+  <div class="top-strip">
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <strong style="color:#7dd3fc;font-size:.86rem">🎯 Live Opponent Scouting Profile (Switch Pro Archetype or Import Scrim)</strong>
+        <button class="btn btn-amber" onclick="openScrimModal()">📥 Import Scrim / GRID JSON</button>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn-ghost" onclick="loadSeriesPreset(0)">Game 1 (Fresh)</button>
-        <button class="btn-ghost" onclick="loadSeriesPreset(1)">Game 2 (10 Locked)</button>
-        <button class="btn-ghost active" id="btnG3" onclick="loadSeriesPreset(2)">Game 3 (20 Locked!)</button>
-        <button class="btn" onclick="exportBrief()">📋 Export Coach Brief</button>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px" id="oppSelectorBar"></div>
+      <div id="oppScoutSummary" style="margin-top:8px;font-size:.75rem;color:#cbd5e1;background:var(--card);padding:7px 10px;border-radius:8px;border-left:3px solid var(--red)">
+        Loading opponent scouting report...
       </div>
     </div>
-    <div class="locked-strip" id="lockedStrip"></div>
+
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div>
+          <strong style="color:#7dd3fc;font-size:.86rem" id="vaultTitle">🔥 Hard Fearless Lockout Vault (Game 3 Active)</strong>
+          <div style="font-size:.73rem;color:var(--muted)">Champions picked in prior games by EITHER team are permanently erased for the Bo5.</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn-ghost" id="btnG1" onclick="loadSeriesPreset(0)">G1 (0)</button>
+          <button class="btn-ghost" id="btnG2" onclick="loadSeriesPreset(1)">G2 (10)</button>
+          <button class="btn-ghost active" id="btnG3" onclick="loadSeriesPreset(2)">G3 (20!)</button>
+          <button class="btn-ghost" id="btnG4" onclick="loadSeriesPreset(3)">G4 (30!)</button>
+          <button class="btn" onclick="exportBrief()">📋 Export Brief</button>
+        </div>
+      </div>
+      <div class="locked-strip" id="lockedStrip"></div>
+    </div>
   </div>
 
+  <!-- 3-COLUMN WAR ROOM -->
   <div class="grid-main">
-    <!-- COLUMN 1: LIVE STAGE DRAFT -->
+    <!-- COLUMN 1: LIVE DRAFT BOARD + 58-CHAMPION DRAWER -->
     <section class="box">
-      <h2>🎯 Live Game Draft Board <button class="btn-ghost" onclick="clearCurrentGame()">↺ Reset Game</button></h2>
-      <div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">Bans (Click any champion below to ban or pick): <span id="banList" style="color:#fca5a5">None</span></div>
+      <h2>
+        <span>⚔️ Stage Draft Board</span>
+        <button class="btn-ghost" onclick="clearCurrentGame()">↺ Clear Current Game</button>
+      </h2>
+
+      <div style="font-size:.74rem;color:var(--muted);margin-bottom:8px">
+        Active Bans (<span id="banCount">0</span>/10 — click chip to remove):
+        <div id="banChips" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px"></div>
+      </div>
+
       <div class="slot-row">
         <div>
-          <div style="font-size:.75rem;font-weight:800;color:var(--c9);margin-bottom:6px">CLOUD9 KIA (OUR PICKS)</div>
+          <div style="font-size:.73rem;font-weight:900;color:var(--c9);margin-bottom:5px;letter-spacing:.03em">☁️ CLOUD9 KIA (BLUE)</div>
           <div id="ourSlots"></div>
         </div>
         <div>
-          <div style="font-size:.75rem;font-weight:800;color:#fca5a5;margin-bottom:6px">OPPONENT SQUAD</div>
+          <div style="font-size:.73rem;font-weight:900;color:#fca5a5;margin-bottom:5px;letter-spacing:.03em" id="oppBoardHeader">🔴 OPPONENT (RED)</div>
           <div id="oppSlots"></div>
         </div>
       </div>
-      <div style="margin-top:12px">
-        <div style="font-size:.76rem;color:var(--muted);margin-bottom:6px">Quick Add Opponent Pick (Test live counter-draft recalculation!):</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap" id="oppQuick"></div>
+
+      <div id="activeSynergyBox" style="margin-top:7px;font-size:.73rem"></div>
+
+      <!-- 58-CHAMPION INTERACTIVE PICKER -->
+      <div class="champ-drawer">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <strong style="font-size:.76rem;color:#bae6fd">58-Champion Legal Fearless Pool</strong>
+          <div style="display:flex;gap:4px" id="drawerRoleTabs"></div>
+        </div>
+        <input type="text" id="champSearch" class="search-in" placeholder="Filter legal champions (e.g. Kalista, Renata, Poppy, Sylas)..." oninput="renderChampDrawer()">
+        <div class="champ-list" id="champDrawerList"></div>
       </div>
     </section>
 
-    <!-- COLUMN 2: AI COACH RECOMMENDATIONS -->
+    <!-- COLUMN 2: 3-PLY ADVERSARIAL MINIMAX TREE + AI RECOMMENDATIONS -->
     <section class="box">
       <h2>
-        🧠 FearlessOS Coach Engine
-        <div style="display:flex;gap:6px">
-          <button class="btn-ghost active" id="mPick" onclick="setMode('PICK')">Best Picks</button>
-          <button class="btn-ghost" id="mBan" onclick="setMode('BAN')">Pinch Bans</button>
+        <span>🧠 FearlessOS 3-Ply Minimax Coach</span>
+        <div style="display:flex;gap:5px">
+          <button class="btn-ghost active" id="mPick" onclick="setMode('PICK')">🎯 Best Picks</button>
+          <button class="btn-ghost" id="mBan" onclick="setMode('BAN')">✂️ Pinch Bans</button>
         </div>
       </h2>
+
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px" id="recRoleFilter"></div>
+
+      <!-- INTERACTIVE 3-PLY COUNTER-RESPONSE TREE -->
+      <div id="minimaxTreeWrap"></div>
+
+      <!-- RECOMMENDATIONS LIST -->
       <div id="recs"></div>
     </section>
 
-    <!-- COLUMN 3: POOL DEPLETION + MONTE CARLO + TACTICAL MAP -->
+    <!-- COLUMN 3: SVG 5-AXIS COMP RADAR + MONTE CARLO + RIFT MAP + POOL COLLAPSE -->
     <section class="box">
-      <h2>🎲 500-Run Bo5 Monte Carlo Cascade <button class="btn" onclick="runMonteCarlo()">Run Sim</button></h2>
-      <div id="mcBox" style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.78rem">
-        Loading 500-run Hard Fearless cascade...
+      <h2>
+        <span>📐 5-Axis Team Comp Radar</span>
+        <span style="font-size:.7rem;color:var(--muted);font-weight:600"><span style="color:var(--c9)">■ C9</span> vs <span style="color:var(--red)">■ OPP</span></span>
+      </h2>
+      <div id="radarWrap" style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;text-align:center"></div>
+
+      <h2>
+        <span>🎲 500-Run Bo5 Monte Carlo Cascade</span>
+        <button class="btn-ghost" onclick="runMonteCarlo()">↻ Re-Sim</button>
+      </h2>
+      <div id="mcBox" style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.76rem">
+        Running 500 deterministic Hard Fearless trajectories...
       </div>
-      <h2>🗺️ Summoner's Rift Tactical Priority Map</h2>
-      <canvas id="riftMap" width="320" height="220" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#071324;margin-bottom:14px;display:block"></canvas>
-      <h2>⚠️ Opponent Fearless Pool Collapse</h2>
+
+      <h2>🗺️ Summoner's Rift Objective Priority Map</h2>
+      <canvas id="riftMap" width="340" height="210" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#061121;margin-bottom:12px;display:block"></canvas>
+
+      <h2>⚠️ Opponent Comfort Pool Collapse</h2>
       <div id="oppDep"></div>
-      <h2 style="margin-top:14px">🛡️ Cloud9 Remaining Comfort Pool</h2>
+
+      <h2 style="margin-top:12px">🛡️ Cloud9 Remaining Comfort Pool</h2>
       <div id="ourDep"></div>
     </section>
   </div>
 </main>
 
+<!-- SCRIM / GRID JSON IMPORTER MODAL -->
+<div class="modal-backdrop" id="scrimModal" onclick="if(event.target===this)closeScrimModal()">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h2 style="font-size:1.05rem;color:#7dd3fc;margin:0">📥 Coach Scrim Replay &amp; GRID Series JSON Importer</h2>
+      <button class="btn-ghost" onclick="closeScrimModal()">✕ Close</button>
+    </div>
+    <p style="font-size:.78rem;color:var(--muted);margin-top:6px">
+      Paste a custom scrim block or official <strong>GRID Esports <code>seriesState</code> JSON</strong> to dynamically extract opponent comfort pools &amp; prior Hard Fearless lockouts—saving 2+ hours of manual pre-match spreadsheet prep.
+    </p>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn-ghost" onclick="loadSampleScrim('coachBlock')">📄 Load Coach Scrim Block (T1 Bootcamp)</button>
+      <button class="btn-ghost" onclick="loadSampleScrim('gridSeriesState')">🌐 Load GRID seriesState Schema (LEC Flex)</button>
+    </div>
+    <textarea id="scrimJsonInput" class="scrim-ta" spellcheck="false"></textarea>
+    <div id="scrimError" style="color:#fca5a5;font-size:.76rem;margin-top:6px;min-height:18px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
+      <button class="btn-ghost" onclick="closeScrimModal()">Cancel</button>
+      <button class="btn" onclick="submitScrimImport()">⚡ Import Scrim &amp; Update War Room</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
 let BOOT = null;
+let opponentKey = 'OPP';
 let priorGames = [];
+let activePresetIdx = 2;
 let currentBans = ['Aurora', 'Poppy'];
 let ourPicks = ['Taliyah'];
 let oppPicks = ['Ornn', 'Zyra'];
 let mode = 'PICK';
+let targetRole = null;
+let drawerRole = 'ALL';
+let selectedRecId = null;
 let lastResult = null;
+let lastMonteCarlo = null;
+
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+function champById(id) {
+  return BOOT?.champions.find((c) => c.id === id) || null;
+}
 
 async function init() {
   const res = await fetch('/api/bootstrap');
   BOOT = await res.json();
   document.getElementById('gridTag').textContent = BOOT.gridMode;
+  document.getElementById('poolMetaTag').textContent = `${BOOT.champions.length} Champs · ${BOOT.synergies.length} Synergies`;
   priorGames = BOOT.samplePriorGames.slice(0, 2);
-  renderOppQuick();
+  renderOpponentSelector();
+  renderRoleFilters();
+  await refresh();
+}
+
+function renderOpponentSelector() {
+  const order = [
+    { key: 'OPP', label: '🇰🇷 LCK Macro Titan' },
+    { key: 'LPL_SKIRMISH', label: '🇨🇳 LPL Dive & Skirmish' },
+    { key: 'LTA_RIVAL', label: '🇺🇸 LTA Domestic Rival' },
+  ];
+  if (BOOT?.teams?.CUSTOM_SCRIM) {
+    order.push({ key: 'CUSTOM_SCRIM', label: `📥 ${BOOT.teams.CUSTOM_SCRIM.name}` });
+  }
+  document.getElementById('oppSelectorBar').innerHTML = order
+    .map((o) => `<button class="btn-ghost ${opponentKey === o.key ? 'active' : ''}" onclick="selectOpponent('${o.key}')">${esc(o.label)}</button>`)
+    .join('');
+
+  const t = BOOT?.teams?.[opponentKey];
+  if (t) {
+    document.getElementById('oppBoardHeader').textContent = `🔴 ${t.name.toUpperCase()}`;
+    document.getElementById('oppScoutSummary').innerHTML =
+      `<strong>${esc(t.name)}</strong> <span class="pill red" style="margin-left:6px">${esc(t.region)} · ${esc(t.archetype || 'Pro Bo5')}</span>` +
+      `<div style="margin-top:4px;color:#94a3b8">${esc(t.scoutingSummary || '')}</div>`;
+  }
+}
+
+function selectOpponent(key) {
+  opponentKey = key;
+  selectedRecId = null;
+  renderOpponentSelector();
   refresh();
 }
+
+function renderRoleFilters() {
+  const roles = ['ALL', 'TOP', 'JGL', 'MID', 'BOT', 'SUP'];
+  document.getElementById('recRoleFilter').innerHTML = roles
+    .map((r) => {
+      const active = (r === 'ALL' && !targetRole) || targetRole === r;
+      return `<button class="btn-ghost ${active ? 'active' : ''}" style="padding:3px 9px;font-size:.71rem" onclick="setTargetRole('${r}')">${r === 'ALL' ? 'All Open Roles' : r}</button>`;
+    })
+    .join('');
+
+  document.getElementById('drawerRoleTabs').innerHTML = roles
+    .map((r) => `<button class="btn-mini ${drawerRole === r ? 'c9' : ''}" style="${drawerRole === r ? 'border-color:var(--c9);color:var(--c9)' : ''}" onclick="setDrawerRole('${r}')">${r}</button>`)
+    .join('');
+}
+
+function setTargetRole(r) {
+  targetRole = r === 'ALL' ? null : r;
+  selectedRecId = null;
+  renderRoleFilters();
+  refresh();
+}
+
+function setDrawerRole(r) {
+  drawerRole = r;
+  renderRoleFilters();
+  renderChampDrawer();
+}
+
 function loadSeriesPreset(n) {
-  priorGames = BOOT.samplePriorGames.slice(0, n);
-  ourPicks = n === 2 ? ['Taliyah'] : [];
-  oppPicks = n === 2 ? ['Ornn', 'Zyra'] : [];
-  currentBans = n === 2 ? ['Poppy', 'Yone'] : [];
+  activePresetIdx = n;
+  ['btnG1', 'btnG2', 'btnG3', 'btnG4'].forEach((id, idx) => {
+    document.getElementById(id)?.classList.toggle('active', idx === n);
+  });
+  if (n <= 2) {
+    priorGames = BOOT.samplePriorGames.slice(0, n);
+  } else {
+    priorGames = [...BOOT.samplePriorGames, BOOT.extendedGame3Sample];
+  }
+  ourPicks = n === 2 ? ['Taliyah'] : n === 3 ? ['Jax'] : [];
+  oppPicks = n === 2 ? ['Ornn', 'Zyra'] : n === 3 ? ['Gragas', 'Wukong'] : [];
+  currentBans = n === 2 ? ['Aurora', 'Poppy'] : n === 3 ? ['Yone', 'Lulu'] : [];
+  selectedRecId = null;
   refresh();
 }
-function clearCurrentGame() { ourPicks = []; oppPicks = []; currentBans = []; refresh(); }
+
+function clearCurrentGame() {
+  ourPicks = [];
+  oppPicks = [];
+  currentBans = [];
+  selectedRecId = null;
+  refresh();
+}
+
 function setMode(m) {
   mode = m;
   document.getElementById('mPick').classList.toggle('active', m === 'PICK');
   document.getElementById('mBan').classList.toggle('active', m === 'BAN');
   refresh();
 }
-function addOur(id) { if (ourPicks.length < 5 && !ourPicks.includes(id)) { ourPicks.push(id); refresh(); } }
-function addBan(id) { if (currentBans.length < 10 && !currentBans.includes(id)) { currentBans.push(id); refresh(); } }
-function addOpp(id) { if (oppPicks.length < 5 && !oppPicks.includes(id)) { oppPicks.push(id); refresh(); } }
 
-function renderOppQuick() {
-  const sample = ['Ornn', 'Zyra', 'Sylas', 'Xayah', 'Renata', 'Braum', 'Corki'];
-  document.getElementById('oppQuick').innerHTML = sample.map(id => `<button class="btn-ghost" onclick="addOpp('${id}')">+ Opp ${id}</button>`).join('');
+function isUnavailable(id) {
+  const locked = lastResult?.fearlessLocked || [];
+  return locked.includes(id) || currentBans.includes(id) || ourPicks.includes(id) || oppPicks.includes(id);
+}
+
+function addOur(id) {
+  if (ourPicks.length < 5 && !isUnavailable(id)) {
+    ourPicks.push(id);
+    selectedRecId = null;
+    refresh();
+  }
+}
+function addOpp(id) {
+  if (oppPicks.length < 5 && !isUnavailable(id)) {
+    oppPicks.push(id);
+    selectedRecId = null;
+    refresh();
+  }
+}
+function addBan(id) {
+  if (currentBans.length < 10 && !isUnavailable(id)) {
+    currentBans.push(id);
+    selectedRecId = null;
+    refresh();
+  }
+}
+function removeOur(idx) { ourPicks.splice(idx, 1); selectedRecId = null; refresh(); }
+function removeOpp(idx) { oppPicks.splice(idx, 1); selectedRecId = null; refresh(); }
+function removeBan(id) { currentBans = currentBans.filter((b) => b !== id); selectedRecId = null; refresh(); }
+
+function inspectRec(champId) {
+  selectedRecId = champId;
+  if (lastResult) {
+    renderMinimaxTree(lastResult);
+    renderRecommendations(lastResult);
+  }
 }
 
 async function refresh() {
   const res = await fetch('/api/recommend', {
-    method: 'POST', headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({ teamKey:'C9', opponentKey:'OPP', priorGames, currentBans, ourPicks, oppPicks, mode })
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      teamKey: 'C9',
+      opponentKey,
+      priorGames,
+      currentBans,
+      ourPicks,
+      oppPicks,
+      mode,
+      targetRole,
+    }),
   });
   const d = await res.json();
   lastResult = d;
-  document.getElementById('winProbPill').textContent = `Est. Win Prob: ${d.estimatedWinProbability}%`;
+
+  const gameNumber = priorGames.length + 1;
+  document.getElementById('vaultTitle').textContent =
+    `🔥 Hard Fearless Lockout Vault (Game ${gameNumber} Active — ${d.fearlessLockedCount} Champions Permanently Locked!)`;
+  document.getElementById('winProbPill').textContent = `C9 Win Prob: ${d.estimatedWinProbability}%`;
+  if (d.lookahead) {
+    document.getElementById('minimaxTag').textContent =
+      `3-Ply Minimax: ${d.lookahead.solveTimeMs} ms (${d.lookahead.nodesEvaluated} nodes)`;
+  }
+
   document.getElementById('lockedStrip').innerHTML = d.fearlessLocked.length
-    ? d.fearlessLocked.map(id => `<span class="chip-lock">🔒 ${id}</span>`).join('')
-    : '<span style="font-size:.78rem;color:var(--green)">No prior lockouts yet (Game 1 fresh draft)</span>';
-  document.getElementById('banList').textContent = currentBans.length ? currentBans.join(', ') : 'None';
+    ? d.fearlessLocked.map((id) => `<span class="chip-lock">🔒 ${esc(champById(id)?.name || id)}</span>`).join('')
+    : '<span style="font-size:.76rem;color:var(--green)">Game 1 Fresh Board — 0 prior Hard Fearless lockouts</span>';
 
-  document.getElementById('ourSlots').innerHTML = [0,1,2,3,4].map(i => `<div class="slot blue"><strong>B${i+1}</strong><span>${ourPicks[i] || '— Open —'}</span></div>`).join('');
-  document.getElementById('oppSlots').innerHTML = [0,1,2,3,4].map(i => `<div class="slot red"><strong>R${i+1}</strong><span>${oppPicks[i] || '— Open —'}</span></div>`).join('');
+  document.getElementById('banCount').textContent = String(currentBans.length);
+  document.getElementById('banChips').innerHTML = currentBans.length
+    ? currentBans.map((id) => `<span class="chip-ban" onclick="removeBan('${id}')">🚫 ${esc(champById(id)?.name || id)} ×</span>`).join('')
+    : '<span style="color:#64748b">None</span>';
 
-  document.getElementById('recs').innerHTML = d.recommendations.map(r => `
-    <div class="rec">
-      <div class="rec-top">
-        <div><strong>${r.name}</strong> <span class="pill" style="margin-left:5px">${r.role} · ${r.dmg}</span></div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="score">${r.score}</span>
-          <button class="btn" onclick="${mode==='PICK'?`addOur('${r.championId}')`:`addBan('${r.championId}')`}">${mode==='PICK'?'Lock Pick':'Lock Ban'}</button>
+  const renderSlot = (arr, side) =>
+    [0, 1, 2, 3, 4]
+      .map((i) => {
+        const cid = arr[i];
+        const ch = cid ? champById(cid) : null;
+        const prefix = side === 'blue' ? `B${i + 1}` : `R${i + 1}`;
+        const removeFn = side === 'blue' ? `removeOur(${i})` : `removeOpp(${i})`;
+        return `<div class="slot ${side}">
+          <strong>${prefix}</strong>
+          ${
+            ch
+              ? `<span style="display:flex;align-items:center;gap:5px">
+                  <strong>${esc(ch.name)}</strong>
+                  <span class="f-tag">${esc(ch.roles[0])} · ${esc(ch.dmg)}</span>
+                  <span class="slot-x" title="Remove" onclick="${removeFn}">×</span>
+                </span>`
+              : '<span style="color:#64748b">— Open —</span>'
+          }
+        </div>`;
+      })
+      .join('');
+
+  document.getElementById('ourSlots').innerHTML = renderSlot(ourPicks, 'blue');
+  document.getElementById('oppSlots').innerHTML = renderSlot(oppPicks, 'red');
+
+  const synLines = [];
+  for (const s of d.ourComp.activeSynergies || []) {
+    synLines.push(`<div style="color:#6ee7b7;margin-bottom:3px">⚡ <strong>C9 Synergy (${s.pair.join(' + ')})</strong>: ${esc(s.label)} (+${s.bonus})</div>`);
+  }
+  for (const s of d.oppComp.activeSynergies || []) {
+    synLines.push(`<div style="color:#fca5a5;margin-bottom:3px">⚠️ <strong>Enemy Synergy (${s.pair.join(' + ')})</strong>: ${esc(s.label)} (+${s.bonus})</div>`);
+  }
+  document.getElementById('activeSynergyBox').innerHTML = synLines.join('');
+
+  renderChampDrawer();
+  renderMinimaxTree(d);
+  renderRecommendations(d);
+  renderRadarChart(d.ourComp, d.oppComp);
+
+  const renderDep = (dep) =>
+    Object.entries(dep.byRole)
+      .map(
+        ([role, info]) => `
+      <div class="dep-row">
+        <div>
+          <strong>${esc(role)}</strong> <span style="color:var(--muted)">(${esc(info.player)})</span><br>
+          <span style="font-size:.7rem;color:#94a3b8">Playable: ${info.remaining.map(esc).join(', ') || '0 COMFORT PICKS LEFT!'}</span>
         </div>
-      </div>
-      <div style="font-size:.76rem;color:#cbd5e1;margin-top:5px">${r.reasons.join(' · ')}</div>
-      <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, r.score)}%"></div></div>
-    </div>
-  `).join('') || '<div style="color:var(--muted);font-size:.82rem">All 5 roles filled!</div>';
+        <span class="${info.risk}">${info.remaining.length}/${info.total} ${info.risk}</span>
+      </div>`
+      )
+      .join('');
 
-  const renderDep = (dep) => Object.entries(dep.byRole).map(([role, info]) => `
-    <div class="dep-row">
-      <div><strong>${role}</strong> <span style="color:var(--muted)">(${info.player})</span><br><span style="font-size:.72rem;color:#94a3b8">Left: ${info.remaining.join(', ') || 'NONE!'}</span></div>
-      <span class="${info.risk}">${info.remaining.length}/${info.total} ${info.risk}</span>
-    </div>
-  `).join('');
   document.getElementById('oppDep').innerHTML = renderDep(d.oppDepletion);
   document.getElementById('ourDep').innerHTML = renderDep(d.ourDepletion);
+
   drawRiftMap(d);
   runMonteCarlo();
 }
 
+function renderChampDrawer() {
+  if (!BOOT) return;
+  const q = (document.getElementById('champSearch').value || '').trim().toLowerCase();
+  const avail = BOOT.champions.filter((c) => {
+    if (isUnavailable(c.id)) return false;
+    if (drawerRole !== 'ALL' && !c.roles.includes(drawerRole)) return false;
+    if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q) && !c.tags.some((t) => t.includes(q))) return false;
+    return true;
+  });
+
+  document.getElementById('champDrawerList').innerHTML = avail.length
+    ? avail
+        .map(
+          (c) => `<div class="champ-row">
+          <div>
+            <strong>${esc(c.name)}</strong>
+            <span class="f-tag" style="margin-left:4px">${esc(c.roles.join('/'))} · ${esc(c.dmg)}</span>
+          </div>
+          <div style="display:flex;gap:4px">
+            <button class="btn-mini c9" onclick="addOur('${c.id}')">+C9</button>
+            <button class="btn-mini opp" onclick="addOpp('${c.id}')">+Opp</button>
+            <button class="btn-mini ban" onclick="addBan('${c.id}')">Ban</button>
+          </div>
+        </div>`
+        )
+        .join('')
+    : '<div style="font-size:.74rem;color:var(--muted);padding:6px">No matching unlocked champions.</div>';
+}
+
+function renderMinimaxTree(d) {
+  const wrap = document.getElementById('minimaxTreeWrap');
+  if (mode !== 'PICK' || !d.lookahead || !d.recommendations.length) {
+    wrap.innerHTML = '';
+    return;
+  }
+
+  const activeNode =
+    d.recommendations.find((r) => r.championId === selectedRecId) ||
+    d.lookahead.trapPicksDetected.find((t) => t.championId === selectedRecId) ||
+    d.recommendations[0];
+
+  const swing = activeNode.winRateSwingPct ?? 0;
+  const swingStr = `${swing >= 0 ? '+' : ''}${swing}% WR`;
+  const enemy = activeNode.enemyBestReply;
+  const punish = activeNode.ourFollowUpPunish;
+  const traps = d.lookahead.trapPicksDetected || [];
+
+  wrap.innerHTML = `
+    <div class="tree-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <strong style="font-size:.79rem;color:#7dd3fc">🌳 3-Ply Adversarial Counter-Response Tree <span style="color:var(--muted);font-weight:500">(click any pick below to inspect)</span></strong>
+        <span style="font-family:var(--mono);font-size:.69rem;color:#94a3b8">${d.lookahead.solveTimeMs} ms · ${d.lookahead.nodesEvaluated} nodes</span>
+      </div>
+
+      <div class="tree-grid">
+        <div class="tree-node ply1">
+          <div>
+            <div class="ply-tag">PLY 1 · C9 LOCK</div>
+            <div style="font-size:.88rem;font-weight:900;color:#e0f2fe;margin-top:2px">${esc(activeNode.name)} <span style="font-size:.7rem;color:#7dd3fc">(${esc(activeNode.role)})</span></div>
+            <div style="font-size:.7rem;color:#94a3b8;margin-top:3px">1-Ply: ${activeNode.naiveScore ?? activeNode.score} ➔ Minimax: <strong>${activeNode.score}</strong></div>
+          </div>
+          <div style="margin-top:6px">
+            <span class="pill ${activeNode.isTrapPick ? 'amber' : swing >= 0 ? 'green' : 'red'}">${swingStr}</span>
+          </div>
+        </div>
+
+        <div class="tree-arrow">➔</div>
+
+        <div class="tree-node ply2">
+          ${
+            enemy
+              ? `<div>
+                  <div class="ply-tag">PLY 2 · ENEMY BEST REPLY</div>
+                  <div style="font-size:.86rem;font-weight:900;color:#fecaca;margin-top:2px">${esc(enemy.name)} <span style="font-size:.7rem;color:#fca5a5">(${esc(enemy.role)})</span></div>
+                  <div style="font-size:.69rem;color:#cbd5e1;margin-top:3px">${esc(enemy.reason)}</div>
+                </div>
+                <div style="margin-top:6px">
+                  <span class="f-tag" style="${enemy.isDirectCounter ? 'border-color:var(--red);color:#fca5a5' : ''}">${enemy.isDirectCounter ? '⚡ DIRECT COUNTER' : 'TOP ENEMY PRIORITY'} · ${enemy.score}</span>
+                </div>`
+              : `<div style="color:var(--muted)">Opponent draft complete (5/5 locked)</div>`
+          }
+        </div>
+
+        <div class="tree-arrow">➔</div>
+
+        <div class="tree-node ply3">
+          ${
+            punish
+              ? `<div>
+                  <div class="ply-tag">PLY 3 · C9 OPTIMAL PUNISH</div>
+                  <div style="font-size:.86rem;font-weight:900;color:#a7f3d0;margin-top:2px">${esc(punish.name)} <span style="font-size:.7rem;color:#6ee7b7">(${esc(punish.role)})</span></div>
+                  <div style="font-size:.69rem;color:#cbd5e1;margin-top:3px">${esc(punish.reason)}</div>
+                </div>
+                <div style="margin-top:6px">
+                  <span class="f-tag" style="border-color:var(--green);color:#6ee7b7">FOLLOW-UP SCORE ${punish.score}</span>
+                </div>`
+              : `<div style="color:var(--muted)">Terminal 5v5 C9 lock</div>`
+          }
+        </div>
+      </div>
+
+      ${
+        traps.length > 0
+          ? `<div class="trap-banner">
+              <strong>⚠️ Trap-Pick Radar (${traps.length} detected):</strong>
+              ${traps
+                .slice(0, 3)
+                .map(
+                  (t) =>
+                    `<button class="btn-mini ban" style="margin-left:5px;border-color:var(--amber);color:#fde68a" onclick="inspectRec('${t.championId}')">Inspect ${esc(t.name)} ➔ ${esc(t.enemyBestReply?.name || 'Counter')}</button>`
+                )
+                .join('')}
+            </div>`
+          : ''
+      }
+    </div>
+  `;
+}
+
+function renderRecommendations(d) {
+  if (!d.recommendations.length) {
+    document.getElementById('recs').innerHTML =
+      '<div style="color:var(--muted);font-size:.82rem;padding:10px">All requested role slots are filled! Reset or remove a pick to continue exploring.</div>';
+    return;
+  }
+
+  const activeId = selectedRecId || d.recommendations[0]?.championId;
+  document.getElementById('recs').innerHTML = d.recommendations
+    .map((r) => {
+      const isSel = mode === 'PICK' && r.championId === activeId;
+      const swing = r.winRateSwingPct ?? 0;
+      const swingPill =
+        mode === 'PICK'
+          ? `<span class="pill ${r.isTrapPick ? 'amber' : swing >= 0 ? 'green' : 'red'}" style="padding:2px 7px;font-size:.67rem">${swing >= 0 ? '+' : ''}${swing}% WR</span>`
+          : '';
+      const trapPill = r.isTrapPick
+        ? `<span class="pill red" style="padding:2px 7px;font-size:.67rem">⚠️ TRAP PICK</span>`
+        : '';
+      const flexPill = r.flex ? `<span class="f-tag" style="color:#7dd3fc">FLEX</span>` : '';
+      const lockAction = mode === 'PICK' ? `event.stopPropagation();addOur('${r.championId}')` : `event.stopPropagation();addBan('${r.championId}')`;
+
+      const bd = r.breakdown
+        ? `<div class="factor-strip">
+            <span class="f-tag">Comfort ${r.breakdown.comfort}</span>
+            <span class="f-tag">Counter ${r.breakdown.counter}</span>
+            <span class="f-tag">Synergy ${r.breakdown.synergy}</span>
+            <span class="f-tag">Pinch ${r.breakdown.pinch}</span>
+            ${r.naiveScore && r.naiveScore !== r.score ? `<span class="f-tag">1-Ply ${r.naiveScore}</span>` : ''}
+          </div>`
+        : '';
+
+      return `
+      <div class="rec ${isSel ? 'selected' : ''} ${r.isTrapPick ? 'trap' : ''}" onclick="inspectRec('${r.championId}')">
+        <div class="rec-top">
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+            <strong style="font-size:.92rem">${esc(r.name)}</strong>
+            <span class="pill" style="padding:2px 8px;font-size:.67rem">${esc(r.role)} · ${esc(r.dmg)}</span>
+            ${flexPill}
+            ${swingPill}
+            ${trapPill}
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="score ${r.isTrapPick ? 'trap-score' : ''}">${r.score}</span>
+            <button class="btn ${r.isTrapPick ? 'btn-amber' : ''}" onclick="${lockAction}">${mode === 'PICK' ? 'Lock Pick' : 'Lock Ban'}</button>
+          </div>
+        </div>
+        <div style="font-size:.74rem;color:#cbd5e1;margin-top:5px">${r.reasons.map(esc).join(' · ')}</div>
+        ${bd}
+        <div class="bar-bg"><div class="bar-fill ${r.isTrapPick ? 'trap-bar' : ''}" style="width:${Math.min(100, r.score)}%"></div></div>
+      </div>`;
+    })
+    .join('');
+}
+
+function renderRadarChart(ourComp, oppComp) {
+  const axes = [
+    { label: 'Engage', c9: ourComp.engageScore, opp: oppComp.engageScore },
+    { label: 'Scaling', c9: ourComp.scalingScore, opp: oppComp.scalingScore },
+    { label: 'Early', c9: ourComp.earlyScore, opp: oppComp.earlyScore },
+    { label: 'Peel', c9: ourComp.peelScore, opp: oppComp.peelScore },
+    { label: 'Dmg Bal', c9: ourComp.damageBalanceScore, opp: oppComp.damageBalanceScore },
+  ];
+
+  const cx = 145, cy = 112, R = 74;
+  const pt = (idx, valPct) => {
+    const angle = (-90 + idx * 72) * (Math.PI / 180);
+    const r = (Math.max(8, Math.min(100, valPct)) / 100) * R;
+    return [Number((cx + r * Math.cos(angle)).toFixed(1)), Number((cy + r * Math.sin(angle)).toFixed(1))];
+  };
+
+  const rings = [25, 50, 75, 100]
+    .map((lvl) => {
+      const pts = axes.map((_, i) => pt(i, lvl).join(',')).join(' ');
+      return `<polygon points="${pts}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>`;
+    })
+    .join('');
+
+  const spokes = axes
+    .map((a, i) => {
+      const [x, y] = pt(i, 100);
+      const [lx, ly] = pt(i, 127);
+      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
+              <text x="${lx}" y="${ly}" fill="#cbd5e1" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="middle">${a.label} (${a.c9}/${a.opp})</text>`;
+    })
+    .join('');
+
+  const c9Pts = axes.map((a, i) => pt(i, a.c9));
+  const oppPts = axes.map((a, i) => pt(i, a.opp));
+
+  const c9Dots = c9Pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#38bdf8"/>`).join('');
+  const oppDots = oppPts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="#f87171"/>`).join('');
+
+  document.getElementById('radarWrap').innerHTML = `
+    <svg viewBox="0 0 290 222" width="100%" height="196" role="img" aria-label="5-Axis Team Comp Radar">
+      ${rings}
+      ${spokes}
+      <polygon points="${oppPts.map((p) => p.join(',')).join(' ')}" fill="rgba(239,68,68,0.24)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 2"/>
+      <polygon points="${c9Pts.map((p) => p.join(',')).join(' ')}" fill="rgba(0,174,239,0.32)" stroke="#00aeef" stroke-width="2.3"/>
+      ${oppDots}
+      ${c9Dots}
+    </svg>
+    <div style="display:flex;justify-content:space-around;font-size:.7rem;color:var(--muted);margin-top:2px;font-family:var(--mono)">
+      <span>C9 Split: ${ourComp.adCount} AD / ${ourComp.apCount} AP</span>
+      <span>OPP Split: ${oppComp.adCount} AD / ${oppComp.apCount} AP</span>
+    </div>
+  `;
+}
+
 async function runMonteCarlo() {
+  const c9Wins = priorGames.filter((g) => g.winner === 'C9').length;
+  const oppWins = priorGames.length - c9Wins;
   const res = await fetch('/api/simulate-series', {
-    method: 'POST', headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({ priorGames, currentOurScore: priorGames.length >= 2 ? 1 : 0, currentOppScore: priorGames.length >= 2 ? 1 : 0, runs: 500 })
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      teamKey: 'C9',
+      opponentKey,
+      priorGames,
+      currentOurScore: Math.min(2, c9Wins),
+      currentOppScore: Math.min(2, oppWins),
+      runs: 500,
+    }),
   });
   const m = await res.json();
+  lastMonteCarlo = m;
   document.getElementById('mcBox').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:baseline">
-      <span>Bo5 Series Win Prob (500 sims):</span>
-      <strong style="font-size:1.15rem;color:#34d399">${m.seriesWinProbability}%</strong>
+      <span>Bo5 Series Win Prob (500 sims vs <strong>${esc(m.opponentName)}</strong>):</span>
+      <strong style="font-family:var(--mono);font-size:1.12rem;color:#34d399">${m.seriesWinProbability}%</strong>
     </div>
-    <div style="color:#94a3b8;margin-top:4px">
+    <div style="font-family:var(--mono);color:#94a3b8;margin-top:5px;font-size:.73rem">
       G3: <strong>${m.projectedGameWinRates.game3 ?? '--'}%</strong> ·
       G4: <strong>${m.projectedGameWinRates.game4 ?? '--'}%</strong> ·
       G5: <strong style="color:#7dd3fc">${m.projectedGameWinRates.game5 ?? '--'}%</strong>
     </div>
-    <div style="color:#fde68a;margin-top:4px">Avg Opp Role Collapses by G5: <strong>${m.avgOppRoleCollapsesPerSeries}</strong> · Silver Scrapes: ${m.silverScrapesRatePct}%</div>
+    <div style="color:#fde68a;margin-top:5px;font-size:.73rem">
+      Enemy G4–G5 Role Collapses: <strong>${m.avgOppRoleCollapsesPerSeries}/series</strong> · Silver Scrapes: <strong>${m.silverScrapesRatePct}%</strong>
+    </div>
   `;
 }
 
@@ -227,42 +1025,137 @@ function drawRiftMap(d) {
   const ctx = cv.getContext('2d');
   const W = cv.width, H = cv.height;
   ctx.clearRect(0, 0, W, H);
-  // Dark tactical grid
-  ctx.strokeStyle = 'rgba(0,174,239,0.12)';
-  for (let x = 0; x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-  for (let y = 0; y < H; y += 24) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-  // River diagonal
-  ctx.strokeStyle = 'rgba(56,189,248,0.38)'; ctx.lineWidth = 14;
-  ctx.beginPath(); ctx.moveTo(42, 24); ctx.lineTo(W - 42, H - 24); ctx.stroke();
-  // Lanes (Top, Mid, Bot)
-  ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(28, H - 28); ctx.lineTo(28, 28); ctx.lineTo(W - 28, 28); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(28, H - 28); ctx.lineTo(W - 28, H - 28); ctx.lineTo(W - 28, 28); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(28, H - 28); ctx.lineTo(W - 28, 28); ctx.stroke();
-  // Bases
-  ctx.fillStyle = '#00aeef'; ctx.beginPath(); ctx.arc(28, H - 28, 12, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(W - 28, 28, 12, 0, Math.PI*2); ctx.fill();
-  // Dynamic Priority Heat Zones driven by drafted comp profile!
+  ctx.strokeStyle = 'rgba(0,174,239,0.11)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  ctx.strokeStyle = 'rgba(56,189,248,0.34)';
+  ctx.lineWidth = 13;
+  ctx.beginPath(); ctx.moveTo(46, 22); ctx.lineTo(W - 46, H - 22); ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(148,163,184,0.28)';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(26, H - 24); ctx.lineTo(26, 24); ctx.lineTo(W - 26, 24); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(26, H - 24); ctx.lineTo(W - 26, H - 24); ctx.lineTo(W - 26, 24); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(26, H - 24); ctx.lineTo(W - 26, 24); ctx.stroke();
+
+  ctx.fillStyle = '#00aeef'; ctx.beginPath(); ctx.arc(26, H - 24, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(W - 26, 24, 11, 0, Math.PI * 2); ctx.fill();
+
   const drawZone = (x, y, r, color, label) => {
-    const g = ctx.createRadialGradient(x, y, 4, x, y, r);
-    g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+    const g = ctx.createRadialGradient(x, y, 3, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
     ctx.fillText(label, x, y + 3);
   };
+
   const grubStrong = d.ourComp.earlyScore >= d.oppComp.earlyScore;
   const drakeStrong = d.ourComp.engageScore >= d.oppComp.engageScore;
-  drawZone(112, 66, 36, grubStrong ? 'rgba(0,174,239,0.58)' : 'rgba(239,68,68,0.5)', grubStrong ? 'C9 GRUBS' : 'OPP GRUBS');
-  drawZone(208, 152, 36, drakeStrong ? 'rgba(16,185,129,0.55)' : 'rgba(239,68,68,0.5)', drakeStrong ? 'C9 DRAKE' : 'OPP DRAKE');
-  drawZone(160, 110, 28, d.ourComp.scalingScore >= 32 ? 'rgba(56,189,248,0.45)' : 'rgba(245,158,11,0.45)', 'MID PRIO');
+  const midStrong = d.ourComp.scalingScore + d.ourComp.peelScore >= d.oppComp.scalingScore + d.oppComp.peelScore;
+
+  drawZone(115, 64, 35, grubStrong ? 'rgba(0,174,239,0.6)' : 'rgba(239,68,68,0.52)', grubStrong ? 'C9 GRUBS PRIO' : 'OPP GRUBS');
+  drawZone(224, 146, 35, drakeStrong ? 'rgba(16,185,129,0.58)' : 'rgba(239,68,68,0.52)', drakeStrong ? 'C9 SOUL FIGHT' : 'OPP DRAKE');
+  drawZone(170, 105, 28, midStrong ? 'rgba(56,189,248,0.48)' : 'rgba(245,158,11,0.48)', midStrong ? 'C9 MID TEMPO' : 'CONTEST MID');
+}
+
+function openScrimModal() {
+  document.getElementById('scrimError').textContent = '';
+  if (!document.getElementById('scrimJsonInput').value.trim()) {
+    loadSampleScrim('coachBlock');
+  }
+  document.getElementById('scrimModal').classList.add('open');
+}
+
+function closeScrimModal() {
+  document.getElementById('scrimModal').classList.remove('open');
+}
+
+function loadSampleScrim(kind) {
+  const sample = BOOT?.sampleScrimPayloads?.[kind];
+  if (sample) {
+    document.getElementById('scrimJsonInput').value = JSON.stringify(sample, null, 2);
+    document.getElementById('scrimError').textContent = '';
+  }
+}
+
+async function submitScrimImport() {
+  const raw = document.getElementById('scrimJsonInput').value;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    document.getElementById('scrimError').textContent = 'JSON syntax error: ' + e.message;
+    return;
+  }
+
+  const res = await fetch('/api/import-scrim', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(parsed),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    document.getElementById('scrimError').textContent = data.error || 'Import failed';
+    return;
+  }
+
+  BOOT.teams = data.teams;
+  opponentKey = data.teamKey;
+  if (Array.isArray(data.priorGames) && data.priorGames.length > 0) {
+    priorGames = data.priorGames;
+  }
+  ourPicks = [];
+  oppPicks = [];
+  currentBans = [];
+  selectedRecId = null;
+
+  document.getElementById('gridTag').textContent = 'SCRIM JSON ACTIVE';
+  closeScrimModal();
+  renderOpponentSelector();
+  await refresh();
+  showToast(`✅ ${data.summary}`);
 }
 
 function exportBrief() {
   if (!lastResult) return;
-  const top = lastResult.recommendations.slice(0, 3).map(r => `- ${r.name} (${r.role}, score ${r.score}): ${r.reasons.join('; ')}`).join('\n');
-  const txt = `CLOUD9 FEARLESSOS SCOUTING BRIEF\nLocked Out Champions (${lastResult.fearlessLockedCount}): ${lastResult.fearlessLocked.join(', ')}\nEst. Win Prob: ${lastResult.estimatedWinProbability}%\nTop ${lastResult.mode} Recommendations:\n${top}`;
-  navigator.clipboard.writeText(txt).then(() => alert('Copied Cloud9 Coach Brief to clipboard!'));
+  const pv = lastResult.lookahead?.bestLine;
+  const pvLine = pv
+    ? `3-Ply Principal Variation: C9 Lock ${pv.name} (${pv.role}, ${pv.winRateSwingPct >= 0 ? '+' : ''}${pv.winRateSwingPct}% WR) -> Enemy Reply ${pv.enemyBestReply?.name || 'None'} -> C9 Punish ${pv.ourFollowUpPunish?.name || 'Terminal'}`
+    : 'Mode: Pinch Ban Analysis';
+  const traps = (lastResult.lookahead?.trapPicksDetected || [])
+    .map((t) => `  ! ${t.trapWarning}`)
+    .join('\n');
+  const top = lastResult.recommendations
+    .slice(0, 4)
+    .map((r) => `- ${r.name} (${r.role}, score ${r.score}${r.isTrapPick ? ' [TRAP]' : ''}): ${r.reasons.join('; ')}`)
+    .join('\n');
+
+  const txt = [
+    `=== CLOUD9 FEARLESSOS v2.0 STAGE SCOUTING BRIEF ===`,
+    `Opponent: ${lastResult.opponentProfile?.name} (${lastResult.opponentProfile?.region})`,
+    `Hard Fearless Locked (${lastResult.fearlessLockedCount}): ${lastResult.fearlessLocked.join(', ') || 'None'}`,
+    `Current Board Win Prob: ${lastResult.estimatedWinProbability}% | 500-Run Bo5 Series Win Prob: ${lastMonteCarlo?.seriesWinProbability ?? '--'}%`,
+    pvLine,
+    traps ? `Trap-Pick Alerts:\n${traps}` : 'Trap-Pick Alerts: None in top candidates',
+    `Top ${lastResult.mode} Callouts:\n${top}`,
+  ].join('\n');
+
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(txt).then(
+      () => showToast('📋 Copied Cloud9 v2.0 Coach Scouting Brief to clipboard!'),
+      () => showToast('📋 Brief generated! (Clipboard restricted in this browser context)')
+    );
+  } else {
+    showToast('📋 Brief ready!');
+  }
 }
+
 init();
 </script>
 </body>
