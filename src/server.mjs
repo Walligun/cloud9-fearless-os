@@ -22,21 +22,54 @@ import { fetchGridScoutingSnapshot } from './grid-client.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
+const MAX_BODY_BYTES = 262_144; // 256 KB DoS guard
+const SEC_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+};
+
 export function createFearlessServer() {
   async function readJson(req) {
     const chunks = [];
-    for await (const c of req) chunks.push(c);
-    const raw = Buffer.concat(chunks).toString('utf8');
-    return raw ? JSON.parse(raw) : {};
+    let total = 0;
+    for await (const c of req) {
+      total += c.length;
+      if (total > MAX_BODY_BYTES) {
+        const err = new Error('Payload too large (max 256 KB)');
+        err.statusCode = 413;
+        throw err;
+      }
+      chunks.push(c);
+    }
+    const raw = Buffer.concat(chunks).toString('utf8').trim();
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw);
+    } catch {
+      const err = new Error('Malformed JSON payload');
+      err.statusCode = 400;
+      throw err;
+    }
   }
 
   function sendJson(res, status, data) {
-    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...SEC_HEADERS });
     res.end(JSON.stringify(data));
   }
 
   return http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+
+    if (url.pathname === '/health' && req.method === 'GET') {
+      return sendJson(res, 200, {
+        ok: true,
+        service: 'cloud9-fearless-os',
+        version: '2.0.0',
+        champions: CHAMPIONS.length,
+        synergies: PRO_SYNERGIES.length,
+      });
+    }
 
     if (url.pathname === '/api/bootstrap' && req.method === 'GET') {
       const gridStatus = await fetchGridScoutingSnapshot({ teamKey: 'C9' });
@@ -68,7 +101,7 @@ export function createFearlessServer() {
         });
         return sendJson(res, 200, result);
       } catch (err) {
-        return sendJson(res, 400, { error: err.message });
+        return sendJson(res, err.statusCode || 400, { error: err.message });
       }
     }
 
@@ -88,7 +121,7 @@ export function createFearlessServer() {
         });
         return sendJson(res, 200, lookahead);
       } catch (err) {
-        return sendJson(res, 400, { error: err.message });
+        return sendJson(res, err.statusCode || 400, { error: err.message });
       }
     }
 
@@ -102,7 +135,7 @@ export function createFearlessServer() {
           teams: TEAMS,
         });
       } catch (err) {
-        return sendJson(res, 400, { error: err.message });
+        return sendJson(res, err.statusCode || 400, { error: err.message });
       }
     }
 
@@ -119,7 +152,7 @@ export function createFearlessServer() {
         });
         return sendJson(res, 200, sim);
       } catch (err) {
-        return sendJson(res, 400, { error: err.message });
+        return sendJson(res, err.statusCode || 400, { error: err.message });
       }
     }
 
@@ -129,7 +162,7 @@ export function createFearlessServer() {
         : path.join(PUBLIC_DIR, path.basename(url.pathname));
     try {
       const html = await fs.readFile(filePath, 'utf8');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...SEC_HEADERS });
       return res.end(html);
     } catch {
       return sendJson(res, 404, { error: 'Not found' });

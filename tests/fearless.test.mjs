@@ -291,3 +291,37 @@ test('12. Live HTTP War Room Server endpoints (/api/bootstrap, /api/recommend, /
     await new Promise((r) => server.close(r));
   }
 });
+
+test('13. Security & DoS hardening: /health, security headers, HTTP 400 malformed JSON & HTTP 413 payload cap', async () => {
+  const server = createFearlessServer();
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+
+  try {
+    const healthRes = await fetch(`${base}/health`);
+    assert.equal(healthRes.status, 200);
+    assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
+    const health = await healthRes.json();
+    assert.equal(health.ok, true);
+    assert.equal(health.service, 'cloud9-fearless-os');
+
+    const badJson = await fetch(`${base}/api/recommend`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{bad json',
+    });
+    assert.equal(badJson.status, 400);
+
+    const tooBig = await fetch(`${base}/api/import-scrim`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pad: 'X'.repeat(280_000) }),
+    });
+    assert.equal(tooBig.status, 413);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+  }
+});
