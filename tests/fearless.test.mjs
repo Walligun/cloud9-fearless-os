@@ -27,6 +27,12 @@ import { generateCoachDossier, escapeHtml } from '../src/dossier-exporter.mjs';
 import { importScrimPayload, resolveChampionId } from '../src/scrim-importer.mjs';
 import { fetchGridScoutingSnapshot, buildGridRequestPayload } from '../src/grid-client.mjs';
 import { createFearlessServer } from '../src/server.mjs';
+import {
+  CHAMPION_TIMING_CURVES,
+  computeObjectiveTempoMatrix,
+  computeRolePoolDepletionAlerts,
+  createSeriesStateManager,
+} from '../src/series-engine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -269,11 +275,11 @@ test('12. Live HTTP War Room Server v3.0 endpoints (/api/bootstrap, /api/recomme
     const htmlRes = await fetch(`${base}/`);
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
-    assert.match(html, /v3\.0 WAR ROOM/);
+    assert.match(html, /v4\.5 WAR ROOM/);
     assert.match(html, /5-Axis Team Comp Radar/);
 
     const b = await (await fetch(`${base}/api/bootstrap`)).json();
-    assert.equal(b.version, '3.0.0');
+    assert.equal(b.version, '4.5.0');
     assert.ok(b.champions.length >= 55);
     assert.ok(b.synergies.length >= 25);
 
@@ -379,7 +385,7 @@ test('13. Security & DoS hardening: /health, security headers, HTTP 400 malforme
     assert.equal(healthRes.headers.get('referrer-policy'), 'no-referrer');
     const health = await healthRes.json();
     assert.equal(health.ok, true);
-    assert.equal(health.version, '3.0.0');
+    assert.equal(health.version, '4.5.0');
     assert.equal(health.service, 'cloud9-fearless-os');
 
     for (const endpoint of ['/api/recommend', '/api/ban-plan', '/api/export-dossier']) {
@@ -571,9 +577,9 @@ test('17. 1-Click Printable Coach War-Room Dossier exports all 5 sections with s
   assert.ok(html.includes('&lt;img src=x onerror=alert(9)&gt;'), 'Coach notes must be escaped');
 });
 
-test('18. Broadcast War Room UI (public/index.html) includes all v3.0 interactive controls & esc() XSS guard', async () => {
+test('18. Broadcast War Room UI (public/index.html) includes all v4.5 interactive controls & esc() XSS guard', async () => {
   const html = await fs.readFile(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
-  assert.match(html, /v3\.0 WAR ROOM/);
+  assert.match(html, /v4\.5 WAR ROOM/);
   assert.match(html, /btnDepth3/);
   assert.match(html, /btnDepth4/);
   assert.match(html, /abTelemetryBadge/);
@@ -581,6 +587,174 @@ test('18. Broadcast War Room UI (public/index.html) includes all v3.0 interactiv
   assert.match(html, /exportCoachDossier/);
   assert.match(html, /\/api\/ban-plan/);
   assert.match(html, /\/api\/export-dossier/);
+  assert.match(html, /\/api\/series\/lock-game/);
+  assert.match(html, /\/api\/series\/export/);
+  assert.match(html, /\/api\/series\/import/);
+  assert.match(html, /btnComfortMode/);
+  assert.match(html, /matrixDrawer/);
   assert.match(html, /function esc\(str\)/);
   assert.match(html, /PLY 4 · ENEMY MITIGATION/);
+});
+
+test('19. v4.5 Stateful Bo5 Hard Fearless Series Engine tracks Game 1->5 exhaustion, rejects repeats & triggers Role Pool Depletion Alerts', () => {
+  const mgr = createSeriesStateManager();
+  assert.equal(mgr.getState().currentGame, 1);
+  assert.equal(mgr.getState().exhaustedCount, 0);
+
+  const g1 = {
+    bluePicks: ['Rumble', 'Skarner', 'Azir', 'Varus', 'Rell'],
+    redPicks: ['KSante', 'Maokai', 'Orianna', 'Ashe', 'Leona'],
+    winner: 'C9',
+  };
+  const g2 = {
+    bluePicks: ['Gwen', 'Sejuani', 'Ahri', 'Jhin', 'Nautilus'],
+    redPicks: ['Ambessa', 'Vi', 'Aurora', 'Kaisa', 'Rakan'],
+    winner: 'OPP',
+  };
+  const g3 = {
+    bluePicks: ['Gnar', 'JarvanIV', 'Taliyah', 'Kalista', 'Renata'],
+    redPicks: ['Ornn', 'Zyra', 'Sylas', 'Xayah', 'Braum'],
+    winner: 'C9',
+  };
+  const g4 = {
+    bluePicks: ['Renekton', 'Gragas', 'Galio', 'Ezreal', 'Alistar'],
+    redPicks: ['Aatrox', 'Wukong', 'Yone', 'Jinx', 'Lulu'],
+    winner: 'OPP',
+  };
+
+  assert.equal(mgr.lockGame(g1).series.exhaustedCount, 10);
+  // Repeating a G1 champion in G2 MUST throw Hard Fearless violation!
+  assert.throws(
+    () => mgr.lockGame({ bluePicks: ['Rumble', 'LeeSin', 'Corki', 'Zeri', 'Bard'], redPicks: ['Jax', 'Viego', 'Viktor', 'Caitlyn', 'Poppy'] }),
+    /Hard Fearless violation/
+  );
+  assert.equal(mgr.lockGame(g2).series.exhaustedCount, 20);
+  assert.equal(mgr.lockGame(g3).series.exhaustedCount, 30);
+  const afterG4 = mgr.lockGame(g4).series;
+  assert.equal(afterG4.currentGame, 5);
+  assert.equal(afterG4.exhaustedCount, 40);
+  assert.equal(afterG4.score.blue, 2);
+  assert.equal(afterG4.score.red, 2);
+  assert.equal(afterG4.winProbTrajectory.length, 5);
+
+  // All 5 pure Engage Supports (Rell, Leona, Nautilus, Rakan, Alistar) & all 5 AP Junglers (Maokai, Sejuani, Zyra, Taliyah, Gragas) are exhausted by Game 5!
+  const dep = computeRolePoolDepletionAlerts({
+    exhaustedChampions: afterG4.exhaustedChampions,
+    gameNumber: 5,
+  });
+  const engSup = dep.archetypes.find((a) => a.id === 'ENGAGE_SUP');
+  const apJgl = dep.archetypes.find((a) => a.id === 'AP_JGL');
+  assert.equal(engSup.remainingCount, 0);
+  assert.equal(engSup.severity, 'COLLAPSED');
+  assert.equal(apJgl.remainingCount, 0);
+  assert.equal(apJgl.severity, 'COLLAPSED');
+  assert.ok(dep.alerts.some((a) => a.id === 'ENGAGE_SUP' && a.severity === 'COLLAPSED'));
+  assert.ok(dep.alerts.some((a) => a.id === 'AP_JGL' && a.severity === 'COLLAPSED'));
+
+  // Game 5 finishes Bo5 (3-2 C9)
+  const afterG5 = mgr.lockGame({
+    bluePicks: ['Camille', 'LeeSin', 'Akali', 'Zeri', 'TahmKench'],
+    redPicks: ['Jayce', 'Nocturne', 'Hwei', 'Caitlyn', 'Bard'],
+    winner: 'C9',
+  }).series;
+  assert.equal(afterG5.status, 'COMPLETED');
+  assert.equal(afterG5.exhaustedCount, 50);
+  assert.equal(afterG5.score.blue, 3);
+  assert.throws(() => mgr.lockGame(g1), /COMPLETED/);
+});
+
+test('20. v4.5 Objective Tempo & Jungle Synergy Matrix computes accurate Voidgrubs/Herald/Dragon/Baron curves', () => {
+  assert.equal(Object.keys(CHAMPION_TIMING_CURVES).length, CHAMPIONS.length);
+  const earlyObj = computeObjectiveTempoMatrix({
+    bluePicks: ['Renekton', 'LeeSin', 'Taliyah', 'Kalista', 'Nautilus'],
+    redPicks: ['Ornn', 'Viego', 'Azir', 'Jinx', 'Lulu'],
+  });
+  const grubs = earlyObj.objectives.find((o) => o.key === 'voidgrubs');
+  const herald = earlyObj.objectives.find((o) => o.key === 'riftHerald');
+  const baron = earlyObj.objectives.find((o) => o.key === 'baron');
+  assert.ok(grubs.blue > grubs.red + 10, `Expected early comp to crush Voidgrubs (${grubs.blue} vs ${grubs.red})`);
+  assert.ok(herald.blue > herald.red, `Expected early/mid comp to lead Herald (${herald.blue} vs ${herald.red})`);
+  assert.ok(baron.red > baron.blue - 5 || baron.red > 70, `Expected scaling comp high Baron score (${baron.red})`);
+  assert.ok(earlyObj.jungleSynergy.blue.score >= 60);
+});
+
+test('21. v4.5 Live HTTP /api/series/* lifecycle: lock-game, objective-matrix, Draft JSON export/import & reset', async () => {
+  const server = createFearlessServer();
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+  try {
+    const r0 = await (await fetch(`${base}/api/series/state`)).json();
+    assert.equal(r0.currentGame, 1);
+
+    const l1 = await (
+      await fetch(`${base}/api/series/lock-game`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bluePicks: ['Rumble', 'Skarner', 'Azir', 'Varus', 'Rell'],
+          redPicks: ['KSante', 'Maokai', 'Orianna', 'Ashe', 'Leona'],
+          bans: ['Aurora', 'Poppy'],
+          winner: 'C9',
+        }),
+      })
+    ).json();
+    assert.equal(l1.ok, true);
+    assert.equal(l1.series.exhaustedCount, 10);
+    assert.equal(l1.series.currentGame, 2);
+
+    // Export Draft JSON
+    const exported = await (
+      await fetch(`${base}/api/series/export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bluePicks: ['Jax'], redPicks: ['Gnar'], currentBans: ['Yone'] }),
+      })
+    ).json();
+    assert.equal(exported.schemaVersion, 'fearless-os-draft/v4.5');
+    assert.equal(exported.completedGames.length, 1);
+    assert.deepEqual(exported.currentDraft.bluePicks, ['Jax']);
+
+    // Reset to empty G1, then re-import exported Draft JSON
+    await fetch(`${base}/api/series/reset`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const reimp = await (
+      await fetch(`${base}/api/series/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(exported),
+      })
+    ).json();
+    assert.equal(reimp.ok, true);
+    assert.equal(reimp.series.exhaustedCount, 10);
+    assert.equal(reimp.series.currentGame, 2);
+    assert.deepEqual(reimp.currentDraft.bluePicks, ['Jax']);
+
+    // Objective Matrix endpoint
+    const om = await (
+      await fetch(`${base}/api/series/objective-matrix`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bluePicks: ['Rumble', 'JarvanIV', 'Orianna', 'Kalista', 'Renata'],
+          redPicks: ['Ornn', 'Sejuani', 'Azir', 'Jinx', 'Lulu'],
+        }),
+      })
+    ).json();
+    assert.equal(om.objectives.length, 4);
+    assert.ok(om.jungleSynergy.blue.score > 50);
+
+    // Reject illegal repeat pick on lock-game -> HTTP 400
+    const badLock = await fetch(`${base}/api/series/lock-game`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        bluePicks: ['Rumble', 'LeeSin', 'Corki', 'Zeri', 'Bard'],
+        redPicks: ['Jax', 'Viego', 'Viktor', 'Caitlyn', 'Poppy'],
+      }),
+    });
+    assert.equal(badLock.status, 400);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+  }
 });

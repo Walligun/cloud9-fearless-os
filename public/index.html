@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cloud9 FearlessOS — v3.0 WAR ROOM</title>
+<title>Cloud9 FearlessOS — v4.5 WAR ROOM</title>
 <style>
   :root {
     --bg: #090C11;
@@ -144,6 +144,155 @@
     white-space: nowrap;
   }
   .btn-scrim:hover { border-color: var(--c9); color: var(--c9); }
+  .btn-scrim.comfort-on {
+    background: var(--c9-soft);
+    border-color: var(--c9);
+    color: var(--c9);
+  }
+  .btn-lock-game {
+    border: 1px solid rgba(16, 185, 129, 0.5);
+    background: var(--green-soft);
+    color: #6EE7B7;
+    border-radius: 9px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-lock-game:hover { background: var(--green); color: #02140D; }
+  .alert-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--red);
+    display: inline-block;
+  }
+  .champ-tile.c9-comfort {
+    border-color: rgba(0, 174, 239, 0.55);
+    box-shadow: inset 0 0 0 1px rgba(0, 174, 239, 0.18);
+  }
+  .comfort-star {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    font-size: 9px;
+    color: var(--c9);
+    font-weight: 900;
+  }
+  /* Slide-Out Tactical Matrix Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 12, 0.58);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 80;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .matrix-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 440px;
+    max-width: 94vw;
+    background: var(--surface);
+    border-left: 1px solid var(--line-hi);
+    box-shadow: -14px 0 40px rgba(0, 0, 0, 0.45);
+    transform: translateX(100%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+  }
+  .matrix-drawer.open { transform: translateX(0); }
+  .drawer-head {
+    height: 56px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 18px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .m-sec {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .m-sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 9px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .obj-row {
+    margin-bottom: 8px;
+  }
+  .obj-row:last-child { margin-bottom: 0; }
+  .obj-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--ink-2);
+    margin-bottom: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .obj-bar {
+    height: 7px;
+    background: var(--surface-2);
+    border-radius: 99px;
+    display: flex;
+    overflow: hidden;
+  }
+  .obj-blue { background: var(--c9); height: 100%; transition: width 0.25s; }
+  .obj-red { background: var(--red); height: 100%; transition: width 0.25s; }
+  .alert-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    margin-bottom: 5px;
+  }
+  .alert-row.CRITICAL, .alert-row.COLLAPSED {
+    border-left: 3px solid var(--red);
+    color: #FCA5A5;
+  }
+  .alert-row.WARNING {
+    border-left: 3px solid var(--gold);
+    color: #FCD34D;
+  }
+  .draft-ta {
+    width: 100%;
+    height: 110px;
+    background: var(--surface);
+    color: #BAE6FD;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    resize: vertical;
+  }
 
   /* Broadcast Blue vs Red 5-Pick / 5-Ban Stage Bar */
   .broadcast-strip {
@@ -957,6 +1106,9 @@
     </div>
 
     <div class="top-right">
+      <button class="btn-scrim" id="btnComfortMode" type="button" onclick="toggleComfortMode()">🌟 舒適圈</button>
+      <button class="btn-lock-game" id="btnLockGame" type="button" onclick="lockCurrentGame()">🔒 鎖定本局</button>
+      <button class="btn-scrim" id="btnMatrixDrawer" type="button" onclick="toggleMatrixDrawer(true)">📊 戰術矩陣<span id="matrixAlertDot"></span></button>
       <button class="btn-scrim" id="btnScrimOpen" type="button" onclick="openScrimModal()">📂 匯入 Scrim</button>
       <div class="seg" role="group" aria-label="Language toggle">
         <button class="seg-btn active" id="langZh" type="button" onclick="setUiLang('zh')">繁</button>
@@ -1089,6 +1241,56 @@
   </section>
 </main>
 
+<!-- SLIDE-OUT TACTICAL MATRIX & BO5 DRAFT ARCHIVE DRAWER (v4.5) -->
+<div class="drawer-backdrop" id="matrixBackdrop" onclick="toggleMatrixDrawer(false)"></div>
+<aside class="matrix-drawer" id="matrixDrawer" aria-label="Tactical Matrix Drawer">
+  <div class="drawer-head">
+    <span class="panel-title" id="matrixDrawerTitle">📊 戰術矩陣 · Bo5 進度與物件節奏</span>
+    <button class="btn-reset-tiny" type="button" onclick="toggleMatrixDrawer(false)">✕</button>
+  </div>
+  <div class="drawer-body">
+    <!-- Bo5 Win-Probability Trajectory -->
+    <div class="m-sec">
+      <div class="m-sec-head">
+        <span id="lblTrajectory">Bo5 勝率走勢 (G1 → G5)</span>
+        <span class="telemetry-chip" id="seriesScoreBadge">0-0 · G1</span>
+      </div>
+      <div id="trajectoryWrap"></div>
+    </div>
+
+    <!-- Objective Tempo & Jungle Synergy Matrix -->
+    <div class="m-sec">
+      <div class="m-sec-head">
+        <span id="lblObjectiveTempo">物件節奏 &amp; 打野連動矩陣</span>
+        <span class="telemetry-chip" id="jglSynBadge">JGL 50 : 50</span>
+      </div>
+      <div id="objectiveMatrixWrap"></div>
+    </div>
+
+    <!-- Role & Archetype Depletion Alerts -->
+    <div class="m-sec">
+      <div class="m-sec-head">
+        <span id="lblDepletionAlerts">位置池耗盡警報</span>
+        <span class="telemetry-chip" id="alertCountBadge">0</span>
+      </div>
+      <div id="depletionAlertsWrap"></div>
+    </div>
+
+    <!-- 1-Click Import/Export Draft JSON -->
+    <div class="m-sec">
+      <div class="m-sec-head">
+        <span id="lblDraftJson">Draft JSON 匯出 / 匯入</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn-reset-tiny" type="button" id="btnExportDraftJson" onclick="exportDraftJson()">⬇ 匯出</button>
+          <button class="btn-lock-game" style="padding:3px 9px;font-size:11px" type="button" id="btnImportDraftJson" onclick="importDraftJson()">⬆ 匯入</button>
+        </div>
+      </div>
+      <textarea id="draftJsonBox" class="draft-ta" placeholder='{"completedGames": [...]}' spellcheck="false"></textarea>
+      <div id="draftJsonMsg" style="font-size:11.5px;color:#94A3B8;margin-top:5px"></div>
+    </div>
+  </div>
+</aside>
+
 <!-- SCRIM / GRID JSON MODAL -->
 <div class="modal-backdrop" id="scrimModal" onclick="if(event.target===this)closeScrimModal()">
   <div class="modal-box">
@@ -1128,6 +1330,8 @@ let selectedRecId = null;
 let lastResult = null;
 let lastBanPlan = null;
 let lastMonteCarlo = null;
+let lastSeriesState = null;
+let comfortMode = false;
 
 // Disjoint Game 4 sample for authentic G5 Silver Scrapes (40 Hard Fearless locked champions)
 const EXTENDED_GAME_4_SAMPLE = {
@@ -1142,6 +1346,17 @@ const EXTENDED_GAME_4_SAMPLE = {
 const I18N = {
   zh: {
     scrimBtn: '📂 匯入 Scrim',
+    comfortBtn: '🌟 舒適圈',
+    lockGameBtn: '🔒 鎖定本局',
+    matrixBtn: '📊 戰術矩陣',
+    matrixTitle: '📊 戰術矩陣 · Bo5 進度與物件節奏',
+    lblTrajectory: 'Bo5 勝率走勢 (G1 → G5)',
+    lblObjTempo: '物件節奏 & 打野連動矩陣',
+    lblAlerts: '位置池耗盡警報',
+    lblDraftJson: 'Draft JSON 匯出 / 匯入',
+    exportDraft: '⬇ 匯出',
+    importDraft: '⬆ 匯入',
+    noAlerts: '目前所有關鍵英雄池仍充裕',
     champPool: '英雄池',
     actC9: '+C9',
     actOpp: '+敵方',
@@ -1183,6 +1398,17 @@ const I18N = {
   },
   en: {
     scrimBtn: '📂 Import Scrim',
+    comfortBtn: '🌟 Comfort',
+    lockGameBtn: '🔒 Lock Game',
+    matrixBtn: '📊 Matrix',
+    matrixTitle: '📊 Matrix · Bo5 Progression & Tempo',
+    lblTrajectory: 'Bo5 Win-Prob Trajectory (G1 → G5)',
+    lblObjTempo: 'Objective Tempo & Jungle Synergy',
+    lblAlerts: 'Role Pool Depletion Alerts',
+    lblDraftJson: 'Draft JSON Archive',
+    exportDraft: '⬇ Export',
+    importDraft: '⬆ Import',
+    noAlerts: 'All critical role pools healthy',
     champPool: 'Champion Pool',
     actC9: '+C9',
     actOpp: '+OPP',
@@ -1279,6 +1505,16 @@ function setUiLang(lang) {
   document.getElementById('langEn').classList.toggle('active', uiLang === 'en');
 
   document.getElementById('btnScrimOpen').textContent = t('scrimBtn');
+  document.getElementById('btnComfortMode').textContent = t('comfortBtn');
+  document.getElementById('btnLockGame').textContent = t('lockGameBtn');
+  document.getElementById('btnMatrixDrawer').innerHTML = `${esc(t('matrixBtn'))}<span id="matrixAlertDot"></span>`;
+  document.getElementById('matrixDrawerTitle').textContent = t('matrixTitle');
+  document.getElementById('lblTrajectory').textContent = t('lblTrajectory');
+  document.getElementById('lblObjectiveTempo').textContent = t('lblObjTempo');
+  document.getElementById('lblDepletionAlerts').textContent = t('lblAlerts');
+  document.getElementById('lblDraftJson').textContent = t('lblDraftJson');
+  document.getElementById('btnExportDraftJson').textContent = t('exportDraft');
+  document.getElementById('btnImportDraftJson').textContent = t('importDraft');
   document.getElementById('lblChampPool').textContent = t('champPool');
   document.getElementById('actC9').textContent = t('actC9');
   document.getElementById('actOpp').textContent = t('actOpp');
@@ -1308,8 +1544,225 @@ async function init() {
   const res = await fetch('/api/bootstrap');
   BOOT = await res.json();
   priorGames = BOOT.samplePriorGames.slice(0, 2);
+  await syncSeriesReset(priorGames);
   renderOpponentSelector();
   renderRoleTabs();
+  await refresh();
+}
+
+function getC9ComfortSet() {
+  const set = new Set();
+  const roster = BOOT?.teams?.C9?.roster || {};
+  for (const r of Object.values(roster)) {
+    for (const id of (r.pool || [])) set.add(id);
+  }
+  return set;
+}
+
+function toggleComfortMode() {
+  comfortMode = !comfortMode;
+  document.getElementById('btnComfortMode').classList.toggle('comfort-on', comfortMode);
+  renderChampGrid();
+  showToast(comfortMode
+    ? (uiLang === 'zh' ? '🌟 已開啟 C9 訓練賽舒適圈' : '🌟 C9 Comfort Mode ON')
+    : (uiLang === 'zh' ? '已顯示全部英雄池' : 'Showing full roster pool'));
+}
+
+function toggleMatrixDrawer(force) {
+  const d = document.getElementById('matrixDrawer');
+  const b = document.getElementById('matrixBackdrop');
+  const open = typeof force === 'boolean' ? force : !d.classList.contains('open');
+  d.classList.toggle('open', open);
+  b.classList.toggle('open', open);
+}
+
+async function syncSeriesReset(seedGames = []) {
+  try {
+    const res = await fetch('/api/series/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ teamKey: 'C9', opponentKey, seedGames }),
+    });
+    const data = await res.json();
+    if (res.ok && data.series) {
+      lastSeriesState = data.series;
+      renderSeriesMatrix(data.series);
+    }
+  } catch {}
+}
+
+async function refreshSeriesMatrix() {
+  try {
+    const res = await fetch('/api/series/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        teamKey: 'C9',
+        opponentKey,
+        bluePicks: ourPicks,
+        redPicks: oppPicks,
+        currentBans,
+      }),
+    });
+    const s = await res.json();
+    if (res.ok) {
+      lastSeriesState = s;
+      renderSeriesMatrix(s);
+    }
+  } catch {}
+}
+
+async function lockCurrentGame() {
+  const bp = [...ourPicks];
+  const rp = [...oppPicks];
+  if (bp.length < 5 || rp.length < 5) {
+    // Allow crisp 1-click lock feedback without clutter
+    showToast(uiLang === 'zh'
+      ? `請先選滿 5v5（目前 ${bp.length}v${rp.length}）`
+      : `Pick 5v5 first (currently ${bp.length}v${rp.length})`);
+    return;
+  }
+  const res = await fetch('/api/series/lock-game', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      teamKey: 'C9',
+      opponentKey,
+      bluePicks: bp,
+      redPicks: rp,
+      bans: currentBans,
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(`⚠️ ${data.error || 'Lock failed'}`);
+    return;
+  }
+  lastSeriesState = data.series;
+  priorGames = data.series.completedGames;
+  ourPicks = [];
+  oppPicks = [];
+  currentBans = [];
+  selectedRecId = null;
+  const gIdx = Math.min(4, Math.max(0, data.series.currentGame - 1));
+  ['btnG1', 'btnG2', 'btnG3', 'btnG4', 'btnG5'].forEach((id, idx) => {
+    document.getElementById(id)?.classList.toggle('active', idx === gIdx);
+  });
+  await refresh();
+  showToast(uiLang === 'zh'
+    ? `🔒 已鎖定 G${data.lockedGame.gameNumber}，耗盡池：${data.series.exhaustedCount} 隻`
+    : `🔒 Locked G${data.lockedGame.gameNumber} — ${data.series.exhaustedCount} exhausted`);
+}
+
+function renderSeriesMatrix(s) {
+  if (!s) return;
+  document.getElementById('seriesScoreBadge').textContent = `${s.score?.blue ?? 0}-${s.score?.red ?? 0} · G${s.currentGame ?? 1}`;
+
+  // Sparkline SVG for Win-Probability Trajectory (G1 → G5)
+  const pts = Array.isArray(s.winProbTrajectory) ? s.winProbTrajectory : [];
+  if (pts.length > 0) {
+    const W = 380, H = 88, padX = 28, padY = 14;
+    const xOf = (i) => padX + (i / Math.max(1, pts.length - 1)) * (W - padX * 2);
+    const yOf = (p) => padY + (1 - Math.max(0, Math.min(100, p)) / 100) * (H - padY * 2);
+    const pathD = pts.map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xOf(i).toFixed(1)} ${yOf(pt.winProb).toFixed(1)}`).join(' ');
+    const dots = pts.map((pt, i) => {
+      const col = pt.status === 'WON' ? '#10B981' : pt.status === 'LOST' ? '#EF4444' : pt.status === 'LIVE' ? '#00AEEF' : '#64748B';
+      return `<circle cx="${xOf(i).toFixed(1)}" cy="${yOf(pt.winProb).toFixed(1)}" r="${pt.status === 'LIVE' ? 5 : 3.8}" fill="${col}" stroke="#090C11" stroke-width="1.5"/>
+        <text x="${xOf(i).toFixed(1)}" y="${H - 1}" fill="#94A3B8" font-size="9.5" text-anchor="middle">G${pt.game}</text>
+        <text x="${xOf(i).toFixed(1)}" y="${Math.max(10, yOf(pt.winProb) - 8).toFixed(1)}" fill="#F1F5F9" font-size="9.5" font-weight="700" text-anchor="middle">${pt.winProb}%</text>`;
+    }).join('');
+    document.getElementById('trajectoryWrap').innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" width="100%" height="90">
+        <line x1="${padX}" y1="${yOf(50).toFixed(1)}" x2="${W - padX}" y2="${yOf(50).toFixed(1)}" stroke="#334155" stroke-dasharray="3 3" stroke-width="1"/>
+        <path d="${pathD}" fill="none" stroke="#00AEEF" stroke-width="2.2"/>
+        ${dots}
+      </svg>`;
+  }
+
+  // Objective Tempo & Jungle Synergy Matrix
+  const om = s.objectiveMatrix;
+  if (om?.objectives) {
+    const js = om.jungleSynergy || {};
+    document.getElementById('jglSynBadge').textContent = `JGL ${js.blue?.score ?? 50} : ${js.red?.score ?? 50}`;
+    document.getElementById('objectiveMatrixWrap').innerHTML = om.objectives.map((o) => {
+      const total = Math.max(1, o.blue + o.red);
+      const bPct = ((o.blue / total) * 100).toFixed(1);
+      const rPct = (100 - Number(bPct)).toFixed(1);
+      const lbl = uiLang === 'zh' ? o.labelZh : o.labelEn;
+      return `<div class="obj-row">
+        <div class="obj-meta">
+          <span><strong>${esc(lbl)}</strong> · ${esc(o.timeTag)}</span>
+          <span style="font-family:var(--mono)"><span style="color:var(--c9)">${o.blue}</span> : <span style="color:var(--red)">${o.red}</span></span>
+        </div>
+        <div class="obj-bar"><div class="obj-blue" style="width:${bPct}%"></div><div class="obj-red" style="width:${rPct}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  // Role & Archetype Depletion Alerts
+  const alerts = Array.isArray(s.roleDepletionAlerts) ? s.roleDepletionAlerts : [];
+  const critCount = alerts.filter((a) => a.severity === 'CRITICAL' || a.severity === 'COLLAPSED').length;
+  document.getElementById('alertCountBadge').textContent = String(alerts.length);
+  const dotEl = document.getElementById('matrixAlertDot');
+  if (dotEl) dotEl.innerHTML = critCount > 0 ? ' <span class="alert-dot" aria-hidden="true"></span>' : '';
+  document.getElementById('depletionAlertsWrap').innerHTML = alerts.length
+    ? alerts.slice(0, 6).map((a) => `<div class="alert-row ${esc(a.severity)}"><span>${esc(uiLang === 'zh' ? a.messageZh : a.messageEn)}</span></div>`).join('')
+    : `<div style="font-size:12px;color:var(--muted)">${esc(t('noAlerts'))}</div>`;
+}
+
+async function exportDraftJson() {
+  const res = await fetch('/api/series/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bluePicks: ourPicks, redPicks: oppPicks, currentBans }),
+  });
+  const data = await res.json();
+  const formatted = JSON.stringify(data, null, 2);
+  document.getElementById('draftJsonBox').value = formatted;
+  try {
+    await navigator.clipboard?.writeText(formatted);
+  } catch {}
+  const blob = new Blob([formatted], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `c9-fearless-draft-g${lastSeriesState?.currentGame || 1}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  document.getElementById('draftJsonMsg').textContent = uiLang === 'zh' ? '✓ 已匯出並複製 JSON' : '✓ Exported & copied Draft JSON';
+}
+
+async function importDraftJson() {
+  const raw = document.getElementById('draftJsonBox').value.trim();
+  const msgEl = document.getElementById('draftJsonMsg');
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (e) {
+    msgEl.textContent = e.message;
+    return;
+  }
+  const res = await fetch('/api/series/import', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(parsed),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    msgEl.textContent = data.error || 'Import failed';
+    return;
+  }
+  lastSeriesState = data.series;
+  opponentKey = data.series.opponentKey || opponentKey;
+  priorGames = data.series.completedGames || [];
+  ourPicks = data.currentDraft?.bluePicks || [];
+  oppPicks = data.currentDraft?.redPicks || [];
+  currentBans = data.currentDraft?.bans || [];
+  selectedRecId = null;
+  msgEl.textContent = uiLang === 'zh' ? `✓ 已還原至 G${data.series.currentGame}` : `✓ Restored G${data.series.currentGame}`;
+  renderOpponentSelector();
   await refresh();
 }
 
@@ -1393,6 +1846,7 @@ function loadSeriesPreset(n) {
   oppPicks = n === 2 ? ['Ornn', 'Zyra'] : n === 3 ? ['Gragas', 'Wukong'] : n === 4 ? ['Gragas', 'Viego'] : [];
   currentBans = n === 2 ? ['Aurora', 'Poppy'] : n === 3 ? ['Yone', 'Lulu'] : n === 4 ? ['Poppy', 'TahmKench'] : [];
   selectedRecId = null;
+  syncSeriesReset(priorGames);
   refresh();
 }
 
@@ -1504,6 +1958,7 @@ async function refresh() {
   lastBanPlan = bp;
   renderAll(d, bp);
   runMonteCarlo();
+  refreshSeriesMatrix();
 }
 
 function renderAll(d, bp) {
@@ -1581,8 +2036,14 @@ function renderChampGrid() {
     return true;
   });
 
-  // Available first, Hard Fearless locked visually visible right below with 🔒
-  list.sort((a, b) => Number(isUnavailable(a.id)) - Number(isUnavailable(b.id)));
+  // Available first; in C9 Comfort Mode, float C9 roster comfort champions right to the top!
+  const c9Comfort = getC9ComfortSet();
+  list.sort((a, b) => {
+    const uDiff = Number(isUnavailable(a.id)) - Number(isUnavailable(b.id));
+    if (uDiff !== 0) return uDiff;
+    if (comfortMode) return Number(c9Comfort.has(b.id)) - Number(c9Comfort.has(a.id));
+    return 0;
+  });
 
   const targetCls = clickAction === 'OPP' ? 'target-opp' : clickAction === 'BAN' ? 'target-ban' : '';
   document.getElementById('champGrid').innerHTML = list.map((c) => {
@@ -1591,15 +2052,17 @@ function renderChampGrid() {
     const isOpp = oppSet.has(c.id);
     const isBan = banSet.has(c.id);
     const unavail = isLocked || isOur || isOpp || isBan;
+    const isComf = comfortMode && !unavail && c9Comfort.has(c.id);
     let stateCls = '';
     let badge = '';
     if (isLocked) { stateCls = 'fearless-locked unavailable'; badge = '<span class="tile-badge">🔒</span>'; }
     else if (isOur) { stateCls = 'picked-c9 unavailable'; badge = '<span class="tile-badge c9">C9</span>'; }
     else if (isOpp) { stateCls = 'picked-opp unavailable'; badge = '<span class="tile-badge opp">RED</span>'; }
     else if (isBan) { stateCls = 'banned unavailable'; badge = `<span class="tile-badge ban">${uiLang === 'zh' ? '禁' : 'BAN'}</span>`; }
+    const star = isComf ? '<span class="comfort-star">★</span>' : '';
 
-    return `<button type="button" class="champ-tile ${targetCls} ${stateCls}" ${unavail ? 'disabled' : ''} onclick="handleTileClick('${safeId(c.id)}')" title="${esc(c.name)} (${esc(c.roles.join('/'))})">
-      ${badge}
+    return `<button type="button" class="champ-tile ${targetCls} ${stateCls} ${isComf ? 'c9-comfort' : ''}" ${unavail ? 'disabled' : ''} onclick="handleTileClick('${safeId(c.id)}')" title="${esc(c.name)} (${esc(c.roles.join('/'))})">
+      ${star}${badge}
       <span class="tile-av" style="background:${roleColor(c)}">${esc(champMonogram(c.name))}</span>
       <span class="tile-name">${esc(c.name)}</span>
     </button>`;
@@ -1961,7 +2424,10 @@ function exportBrief() {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closeScrimModal();
+  if (e.key === 'Escape') {
+    closeScrimModal();
+    toggleMatrixDrawer(false);
+  }
 });
 
 init();

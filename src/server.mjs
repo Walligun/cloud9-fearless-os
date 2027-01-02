@@ -20,6 +20,11 @@ import { planFearlessBans } from './ban-planner.mjs';
 import { generateCoachDossier } from './dossier-exporter.mjs';
 import { importScrimPayload } from './scrim-importer.mjs';
 import { fetchGridScoutingSnapshot } from './grid-client.mjs';
+import {
+  createSeriesStateManager,
+  computeObjectiveTempoMatrix,
+  CHAMPION_TIMING_CURVES,
+} from './series-engine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -31,7 +36,12 @@ const SEC_HEADERS = {
   'Referrer-Policy': 'no-referrer',
 };
 
-export function createFearlessServer() {
+export function createFearlessServer(options = {}) {
+  const seriesManager = createSeriesStateManager({
+    teamsMap: TEAMS,
+    initialPriorGames: Array.isArray(options.initialPriorGames) ? options.initialPriorGames : [],
+  });
+
   async function readJson(req) {
     const chunks = [];
     let total = 0;
@@ -67,26 +77,122 @@ export function createFearlessServer() {
       return sendJson(res, 200, {
         ok: true,
         service: 'cloud9-fearless-os',
-        version: '3.0.0',
+        version: '4.5.0',
         champions: CHAMPIONS.length,
         synergies: PRO_SYNERGIES.length,
         maxMinimaxDepth: 4,
+        seriesGame: seriesManager.getState().currentGame,
+        exhaustedCount: seriesManager.getState().exhaustedCount,
       });
     }
 
     if (url.pathname === '/api/bootstrap' && req.method === 'GET') {
       const gridStatus = await fetchGridScoutingSnapshot({ teamKey: 'C9' });
       return sendJson(res, 200, {
-        version: '3.0.0',
+        version: '4.5.0',
         gridMode: gridStatus.source,
         gridStatus,
         champions: CHAMPIONS,
+        timingCurves: CHAMPION_TIMING_CURVES,
         synergies: PRO_SYNERGIES,
         teams: TEAMS,
+        series: seriesManager.getState(),
         samplePriorGames: SAMPLE_GRID_PRIOR_GAMES,
         extendedGame3Sample: EXTENDED_GAME_3_SAMPLE,
         sampleScrimPayloads: SAMPLE_SCRIM_PAYLOADS,
       });
+    }
+
+    // ===== v4.5 Stateful Bo5 Hard Fearless Series Progression Endpoints =====
+    if ((url.pathname === '/api/series' || url.pathname === '/api/series/state') && req.method === 'GET') {
+      return sendJson(res, 200, seriesManager.getState({
+        teamKey: url.searchParams.get('teamKey') || undefined,
+        opponentKey: url.searchParams.get('opponentKey') || undefined,
+      }));
+    }
+
+    if (url.pathname === '/api/series/state' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        return sendJson(res, 200, seriesManager.getState({
+          teamKey: body.teamKey || 'C9',
+          opponentKey: body.opponentKey || 'OPP',
+          currentBluePicks: Array.isArray(body.bluePicks) ? body.bluePicks : [],
+          currentRedPicks: Array.isArray(body.redPicks) ? body.redPicks : [],
+          currentBans: Array.isArray(body.currentBans) ? body.currentBans : [],
+        }));
+      } catch (err) {
+        return sendJson(res, err.statusCode || 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/series/lock-game' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const locked = seriesManager.lockGame({
+          bluePicks: body.bluePicks,
+          redPicks: body.redPicks,
+          bans: body.bans || body.currentBans || [],
+          winner: body.winner || null,
+          teamKey: body.teamKey || 'C9',
+          opponentKey: body.opponentKey || 'OPP',
+        });
+        return sendJson(res, 200, locked);
+      } catch (err) {
+        return sendJson(res, err.statusCode || 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/series/objective-matrix' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const matrix = computeObjectiveTempoMatrix({
+          bluePicks: Array.isArray(body.bluePicks) ? body.bluePicks : [],
+          redPicks: Array.isArray(body.redPicks) ? body.redPicks : [],
+        });
+        return sendJson(res, 200, matrix);
+      } catch (err) {
+        return sendJson(res, err.statusCode || 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/series/export' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const draftJson = seriesManager.exportDraftJson({
+          currentBluePicks: Array.isArray(body.bluePicks) ? body.bluePicks : [],
+          currentRedPicks: Array.isArray(body.redPicks) ? body.redPicks : [],
+          currentBans: Array.isArray(body.currentBans) ? body.currentBans : [],
+        });
+        return sendJson(res, 200, draftJson);
+      } catch (err) {
+        return sendJson(res, err.statusCode || 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/series/import' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const payload = body?.draft && typeof body.draft === 'object' ? body.draft : body;
+        const imported = seriesManager.importDraftJson(payload);
+        return sendJson(res, 200, imported);
+      } catch (err) {
+        return sendJson(res, err.statusCode || 400, { error: err.message });
+      }
+    }
+
+    if (url.pathname === '/api/series/reset' && req.method === 'POST') {
+      try {
+        const body = await readJson(req);
+        const resetRes = seriesManager.reset({
+          teamKey: body.teamKey || 'C9',
+          opponentKey: body.opponentKey || 'OPP',
+          seedGames: Array.isArray(body.seedGames) ? body.seedGames : [],
+        });
+        return sendJson(res, 200, resetRes);
+      } catch (err) {
+        return sendJson(res, err.statusCode || 400, { error: err.message });
+      }
     }
 
     if (url.pathname === '/api/recommend' && req.method === 'POST') {
@@ -230,6 +336,6 @@ if (isMain) {
   const port = Number(process.env.PORT || 3388);
   const server = createFearlessServer();
   server.listen(port, () =>
-    console.log(`Cloud9 FearlessOS v3.0 War Room live on http://localhost:${port}`)
+    console.log(`Cloud9 FearlessOS v4.5 War Room live on http://localhost:${port}`)
   );
 }
