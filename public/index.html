@@ -1,346 +1,871 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-HK">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Cloud9 FearlessOS v3.0 — Bo5 Hard Fearless Draft War Room &amp; 4-Ply Alpha-Beta AI Coach</title>
+<title>Cloud9 FearlessOS — v3.0 WAR ROOM</title>
 <style>
   :root {
-    --bg: #030711;
-    --panel: #091224;
-    --card: #101f38;
-    --card-hi: #152847;
-    --line: #1d3559;
-    --c9: #00aeef;
-    --c9-hi: #38bdf8;
-    --red: #ef4444;
-    --orange: #f97316;
-    --green: #10b981;
-    --amber: #f59e0b;
-    --ink: #f8fafc;
-    --muted: #94a3b8;
+    --bg: #090C11;
+    --surface: #111620;
+    --surface-2: #161D2B;
+    --surface-hover: #1D2739;
+    --line: #1E293B;
+    --line-hi: #334155;
+    --c9: #00AEEF;
+    --c9-soft: rgba(0, 174, 239, 0.12);
+    --red: #EF4444;
+    --red-soft: rgba(239, 68, 68, 0.12);
+    --gold: #F59E0B;
+    --gold-soft: rgba(245, 158, 11, 0.12);
+    --green: #10B981;
+    --green-soft: rgba(16, 185, 129, 0.12);
+    --ink: #F1F5F9;
+    --ink-2: #94A3B8;
+    --muted: #64748B;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang HK", "Noto Sans TC", Inter, sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-    background: radial-gradient(circle at 18% 0%, #071e3d 0%, var(--bg) 42%);
+    font-family: var(--font);
+    background: var(--bg);
     color: var(--ink);
-    padding-bottom: 52px;
-    line-height: 1.38;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
-  header {
-    background: linear-gradient(120deg, #030813 0%, #07203f 56%, #034d6e 100%);
-    border-bottom: 2px solid var(--c9);
-    padding: 15px 20px;
-    box-shadow: 0 8px 30px rgba(0, 174, 239, 0.14);
+  button, input, textarea { font-family: inherit; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--c9);
+    outline-offset: 2px;
   }
-  .wrap { max-width: 1420px; margin: 0 auto; padding: 0 16px; }
-  .hrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  h1 { font-size: 1.38rem; font-weight: 900; letter-spacing: -.015em; display: flex; align-items: center; gap: 8px; }
-  .v-badge { font-family: var(--mono); font-size: .72rem; background: var(--c9); color: #021324; padding: 2px 8px; border-radius: 6px; font-weight: 900; }
-  .sub { font-size: .8rem; color: #bae6fd; margin-top: 3px; }
-  .pill {
-    font-family: var(--mono);
-    font-size: .71rem;
-    font-weight: 800;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(0, 174, 239, 0.16);
-    border: 1px solid rgba(0, 174, 239, 0.52);
-    color: #7dd3fc;
+
+  /* 56px Broadcast Header */
+  .topbar {
+    height: 56px;
+    background: #0C1018;
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+  }
+  .topbar-inner {
+    max-width: 1520px;
+    height: 100%;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .c9-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--c9);
+    color: #04131E;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: -0.04em;
+  }
+  .brand-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .top-center {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.14s, color 0.14s;
     white-space: nowrap;
   }
-  .pill.green { background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
-  .pill.amber { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.6); color: #fde68a; }
-  .pill.red { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.58); color: #fca5a5; }
-  .pill.orange { background: rgba(249, 115, 22, 0.18); border-color: rgba(249, 115, 22, 0.6); color: #fdba74; }
-
-  .top-strip { display: grid; grid-template-columns: 1.18fr 1.07fr; gap: 12px; margin-top: 14px; }
-  .grid-main { display: grid; grid-template-columns: 1.02fr 1.38fr 1.0fr; gap: 14px; margin-top: 14px; align-items: start; }
-  @media (max-width: 1180px) {
-    .top-strip { grid-template-columns: 1fr; }
-    .grid-main { grid-template-columns: 1fr; }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn.active {
+    background: var(--surface-hover);
+    color: var(--ink);
+  }
+  .seg-btn.c9-active.active {
+    background: var(--c9);
+    color: #04131E;
+    font-weight: 700;
   }
 
-  .box {
-    background: rgba(9, 18, 36, 0.94);
-    border: 1px solid var(--line);
-    border-radius: 13px;
-    padding: 14px 15px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
-  }
-  .box h2 {
-    font-size: .92rem;
-    font-weight: 800;
-    color: #7dd3fc;
-    margin-bottom: 10px;
+  .top-right {
     display: flex;
-    justify-content: space-between;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
-    letter-spacing: .01em;
+    flex-shrink: 0;
   }
-
-  .btn {
-    background: var(--c9);
-    color: #021426;
-    border: none;
-    padding: 6px 12px;
-    border-radius: 8px;
-    font-weight: 800;
-    font-size: .77rem;
-    cursor: pointer;
-    transition: transform .08s, filter .12s;
-  }
-  .btn:hover { filter: brightness(1.1); }
-  .btn:active { transform: scale(0.98); }
-  .btn-amber { background: var(--amber); color: #1c1102; }
-  .btn-green { background: var(--green); color: #022016; }
-  .btn-ghost {
-    background: var(--card);
+  .btn-scrim {
+    border: 1px solid var(--line-hi);
+    background: var(--surface);
     color: var(--ink);
-    border: 1px solid var(--line);
-    padding: 5px 10px;
-    border-radius: 8px;
-    font-weight: 700;
-    font-size: .75rem;
+    border-radius: 9px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
     cursor: pointer;
-    transition: border-color .12s, background .12s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
   }
-  .btn-ghost:hover { border-color: var(--c9); }
-  .btn-ghost.active { background: var(--c9); color: #021426; border-color: var(--c9); font-weight: 800; }
-  .btn-mini {
-    font-size: .68rem;
-    font-weight: 800;
-    padding: 3px 7px;
-    border-radius: 5px;
-    border: 1px solid var(--line);
-    background: #0b172c;
-    color: #cbd5e1;
-    cursor: pointer;
-  }
-  .btn-mini.c9:hover { background: var(--c9); color: #021324; border-color: var(--c9); }
-  .btn-mini.opp:hover { background: var(--red); color: #fff; border-color: var(--red); }
-  .btn-mini.ban:hover { background: var(--amber); color: #1a1002; border-color: var(--amber); }
+  .btn-scrim:hover { border-color: var(--c9); color: var(--c9); }
 
-  .locked-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; max-height: 76px; overflow-y: auto; }
-  .chip-lock {
-    font-size: .7rem;
-    font-weight: 700;
-    padding: 2px 7px;
-    border-radius: 5px;
-    background: rgba(239, 68, 68, 0.14);
-    border: 1px solid rgba(239, 68, 68, 0.4);
-    color: #fecaca;
-    text-decoration: line-through;
+  /* Broadcast Blue vs Red 5-Pick / 5-Ban Stage Bar */
+  .broadcast-strip {
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
   }
-  .chip-ban {
+  .strip-inner {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    display: grid;
+    grid-template-columns: 1fr 220px 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .side-block {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+  .side-block.red { align-items: flex-end; }
+  .picks-row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+  .pick-slot {
+    height: 46px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+    min-width: 0;
+  }
+  .pick-slot.blue { border-top: 2px solid var(--c9); }
+  .pick-slot.red { border-top: 2px solid var(--red); }
+  .pick-slot.empty { border-style: dashed; border-top-style: solid; opacity: 0.6; }
+  .slot-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .mini-av {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+    letter-spacing: -0.03em;
+  }
+  .slot-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .slot-role {
+    font-size: 10px;
+    color: var(--muted);
+  }
+  .slot-empty-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .slot-del {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 13px;
+    padding: 2px 3px;
+    flex-shrink: 0;
+  }
+  .slot-del:hover { color: var(--red); }
+
+  .bans-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .side-block.red .bans-row { justify-content: flex-end; }
+  .ban-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-right: 2px;
+  }
+  .ban-chip {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: .71rem;
-    font-weight: 700;
-    padding: 2px 7px;
+    height: 22px;
+    padding: 0 7px;
     border-radius: 5px;
-    background: rgba(245, 158, 11, 0.16);
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    color: #fde68a;
+    background: var(--gold-soft);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: #FCD34D;
+    font-size: 11px;
+    font-weight: 600;
     cursor: pointer;
   }
+  .ban-chip:hover { border-color: var(--gold); }
+  .ban-empty {
+    width: 24px;
+    height: 22px;
+    border-radius: 5px;
+    border: 1px dashed var(--line-hi);
+    opacity: 0.45;
+  }
 
-  .slot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 8px; }
-  .slot {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 7px 9px;
-    font-size: .78rem;
+  /* Center Scoreboard */
+  .scoreboard {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
     align-items: center;
-    margin-bottom: 5px;
-    min-height: 35px;
+    gap: 6px;
   }
-  .slot.blue { border-left: 3px solid var(--c9); }
-  .slot.red { border-left: 3px solid var(--red); }
-  .slot-x { color: var(--muted); cursor: pointer; font-weight: 900; margin-left: 6px; padding: 0 4px; }
-  .slot-x:hover { color: #fca5a5; }
-
-  .champ-drawer {
-    margin-top: 10px;
-    background: #07101f;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 9px;
-  }
-  .champ-list {
-    max-height: 235px;
-    overflow-y: auto;
-    margin-top: 7px;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-  .champ-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 5px 8px;
-    background: var(--card);
-    border: 1px solid rgba(29, 53, 89, 0.7);
-    border-radius: 7px;
-    font-size: .75rem;
-  }
-  .search-in {
+  .prob-row {
     width: 100%;
-    background: var(--card);
-    border: 1px solid var(--line);
-    color: var(--ink);
-    padding: 6px 9px;
-    border-radius: 7px;
-    font-size: .76rem;
-    margin-top: 6px;
-  }
-
-  /* ALPHA-BETA 3-PLY / 4-PLY MINIMAX TREE CARD */
-  .depth-bar {
     display: flex;
     justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .prob-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 99px;
+    background: var(--red);
+    overflow: hidden;
+  }
+  .prob-fill {
+    height: 100%;
+    background: var(--c9);
+    transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .score-meta {
+    display: flex;
     align-items: center;
     gap: 8px;
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+  .btn-reset-tiny {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--ink-2);
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-reset-tiny:hover { border-color: var(--line-hi); color: var(--ink); }
+
+  /* Center Stage (80% Viewport 3-Column Broadcast Workspace) */
+  .workspace {
+    max-width: 1520px;
+    margin: 0 auto;
+    padding: 14px 20px 20px;
+    display: grid;
+    grid-template-columns: 28% 44% 28%;
+    gap: 14px;
+    align-items: stretch;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
     flex-wrap: wrap;
-    margin-bottom: 9px;
-    padding: 7px 10px;
-    background: #071225;
+  }
+  .panel-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* LEFT: Visual Champion Pool Grid */
+  .pool-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .pool-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .search-input {
+    width: 100%;
+    height: 34px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0 10px;
+    color: var(--ink);
+    font-size: 12.5px;
+  }
+  .search-input:focus { outline: none; border-color: var(--c9); }
+
+  .champ-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    max-height: calc(100vh - 305px);
+    min-height: 410px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .champ-tile {
+    background: var(--surface-2);
     border: 1px solid var(--line);
     border-radius: 9px;
+    padding: 8px 4px 7px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    position: relative;
+    transition: border-color 0.12s, background 0.12s, transform 0.08s;
   }
-  .tree-card {
-    background: linear-gradient(145deg, #0b1930 0%, #071122 100%);
-    border: 1px solid rgba(0, 174, 239, 0.48);
-    border-radius: 11px;
-    padding: 11px 12px;
-    margin-bottom: 11px;
+  .champ-tile:hover:not(.unavailable) {
+    border-color: var(--c9);
+    background: var(--surface-hover);
+    transform: translateY(-1px);
   }
-  .tree-grid {
+  .champ-tile.target-opp:hover:not(.unavailable) { border-color: var(--red); }
+  .champ-tile.target-ban:hover:not(.unavailable) { border-color: var(--gold); }
+  .champ-tile.fearless-locked {
+    opacity: 0.34;
+    filter: grayscale(0.9);
+    cursor: not-allowed;
+  }
+  .champ-tile.picked-c9 {
+    opacity: 0.55;
+    border-color: var(--c9);
+    cursor: not-allowed;
+  }
+  .champ-tile.picked-opp {
+    opacity: 0.55;
+    border-color: var(--red);
+    cursor: not-allowed;
+  }
+  .champ-tile.banned {
+    opacity: 0.42;
+    border-color: var(--gold);
+    cursor: not-allowed;
+  }
+  .tile-av {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
     display: grid;
-    grid-template-columns: 1fr auto 1fr auto 1fr;
+    place-items: center;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: -0.03em;
+  }
+  .tile-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .tile-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: 4px;
+    background: rgba(9, 12, 17, 0.88);
+    color: var(--ink-2);
+  }
+  .tile-badge.c9 { color: var(--c9); }
+  .tile-badge.opp { color: var(--red); }
+  .tile-badge.ban { color: var(--gold); }
+
+  /* CENTER: 4-Ply Alpha-Beta Counter Tree + Top Candidates + SVG 5-Axis Comp Radar */
+  .telemetry-chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tree-stage {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .tree-flow {
+    display: grid;
+    grid-template-columns: 1fr 16px 1fr 16px 1fr;
     gap: 6px;
     align-items: stretch;
-    margin-top: 8px;
   }
-  .tree-grid.depth4 {
-    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+  .tree-flow.depth4 {
+    grid-template-columns: 1fr 14px 1fr 14px 1fr 14px 1fr;
   }
-  @media (max-width: 820px) {
-    .tree-grid, .tree-grid.depth4 { grid-template-columns: 1fr; }
-    .tree-arrow { display: none; }
-  }
-  .tree-node {
-    background: var(--card);
+  .t-node {
+    background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 9px;
-    padding: 8px 9px;
-    font-size: .72rem;
+    border-radius: 10px;
+    padding: 9px 9px 8px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: 7px;
+    min-width: 0;
   }
-  .tree-node.ply1 { border-top: 3px solid var(--c9); }
-  .tree-node.ply2 { border-top: 3px solid var(--red); }
-  .tree-node.ply3 { border-top: 3px solid var(--green); }
-  .tree-node.ply4 { border-top: 3px solid var(--orange); }
-  .tree-arrow { display: flex; align-items: center; color: #64748b; font-weight: 900; font-size: .88rem; }
-  .ply-tag { font-family: var(--mono); font-size: .62rem; font-weight: 800; letter-spacing: .03em; color: var(--muted); }
-  .trap-banner {
-    margin-top: 8px;
-    padding: 7px 10px;
-    border-radius: 8px;
-    background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.55);
-    color: #fde68a;
-    font-size: .74rem;
+  .t-node.p1 { border-top: 2.5px solid var(--c9); }
+  .t-node.p2 { border-top: 2.5px solid var(--red); }
+  .t-node.p3 { border-top: 2.5px solid var(--green); }
+  .t-node.p4 { border-top: 2.5px solid var(--gold); }
+  .t-ply {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-
-  /* PHASE-1 & PHASE-2 PINCH-BAN PLANNER CARD */
-  .ban-plan-card {
-    background: linear-gradient(150deg, #161224 0%, #091326 100%);
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    border-radius: 11px;
-    padding: 11px 12px;
-    margin-bottom: 11px;
-  }
-  .ban-phases {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  @media (max-width: 720px) { .ban-phases { grid-template-columns: 1fr; } }
-  .ban-phase-col {
-    background: rgba(16, 31, 56, 0.85);
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    padding: 8px 9px;
-  }
-  .ban-item {
+  .t-champ {
     display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+  .t-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .t-role {
+    font-size: 10.5px;
+    color: var(--ink-2);
+  }
+  .t-arrow {
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .t-foot {
+    display: flex;
+    align-items: center;
     justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .wr-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--green-soft);
+    color: #34D399;
+  }
+  .wr-pill.neg { background: var(--red-soft); color: #FCA5A5; }
+  .trap-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--gold-soft);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #FCD34D;
+  }
+  .trap-strip {
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    display: flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 7px;
-    background: #081224;
-    border: 1px solid rgba(29, 53, 89, 0.85);
-    border-radius: 7px;
-    margin-top: 5px;
-    font-size: .73rem;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: #FCD34D;
   }
-  .ban-item.collapse { border-left: 3px solid var(--red); }
+  .trap-jump {
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: var(--gold-soft);
+    color: #FDE68A;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .trap-jump:hover { border-color: var(--gold); }
 
-  /* RECOMMENDATION CARDS */
-  .rec {
-    background: var(--card);
+  /* Compact Candidate Rows */
+  .rec-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .rec-card {
+    background: var(--surface-2);
     border: 1px solid var(--line);
     border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     cursor: pointer;
-    transition: border-color .12s, background .12s;
+    transition: border-color 0.14s, background 0.14s;
   }
-  .rec:hover { border-color: var(--c9); background: var(--card-hi); }
-  .rec.selected { border-color: var(--c9); box-shadow: 0 0 0 1px rgba(0, 174, 239, 0.45); }
-  .rec.trap { border-color: rgba(245, 158, 11, 0.72); background: linear-gradient(90deg, rgba(245,158,11,0.09), var(--card)); }
-  .rec-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .score { font-family: var(--mono); font-size: 1.02rem; font-weight: 900; color: var(--green); }
-  .score.trap-score { color: var(--amber); }
-  .bar-bg { height: 6px; background: #060d1a; border-radius: 999px; overflow: hidden; margin-top: 6px; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--c9), var(--green)); }
-  .bar-fill.trap-bar { background: linear-gradient(90deg, var(--amber), var(--red)); }
-  .factor-strip { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
-  .f-tag { font-family: var(--mono); font-size: .65rem; padding: 1px 6px; border-radius: 4px; background: #081223; color: #94a3b8; border: 1px solid #172b4a; }
+  .rec-card:hover { background: var(--surface-hover); border-color: var(--line-hi); }
+  .rec-card.selected { border-color: var(--c9); background: rgba(0, 174, 239, 0.08); }
+  .rec-card.trap { border-color: rgba(245, 158, 11, 0.55); }
+  .rec-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .rec-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .rec-score {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--green);
+    font-variant-numeric: tabular-nums;
+  }
+  .rec-score.trap { color: var(--gold); }
+  .btn-lock {
+    border: none;
+    background: var(--c9);
+    color: #04131E;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-lock:hover { filter: brightness(1.08); }
+  .btn-lock.ban { background: var(--gold); color: #1A1002; }
 
-  .dep-row {
+  /* Animated SVG 5-Axis Comp Radar */
+  .radar-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: 230px 1fr;
+    gap: 12px;
+    align-items: center;
+    flex: 1;
+  }
+  .radar-poly {
+    transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .radar-side {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .radar-legend {
+    display: flex;
+    gap: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .leg-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    margin-right: 5px;
+  }
+  .split-row {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-2);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 9px;
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    padding: 6px 9px;
-    background: var(--card);
-    border-radius: 8px;
-    margin-bottom: 5px;
-    font-size: .75rem;
   }
-  .CRITICAL { color: #fca5a5; font-weight: 800; font-family: var(--mono); }
-  .WARNING { color: #fde68a; font-weight: 800; font-family: var(--mono); }
-  .HEALTHY { color: #6ee7b7; font-weight: 800; font-family: var(--mono); }
+  .syn-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .syn-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--green-soft);
+    color: #6EE7B7;
+  }
+  .syn-pill.enemy { background: var(--red-soft); color: #FCA5A5; }
 
-  /* MODAL & TOAST */
+  /* RIGHT: Bo5 Gauge + Pinch-Ban Strip + Coach Dossier */
+  .right-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .gauge-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .gauge-games {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .g-stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  .g-stat-k { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .g-stat-v { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+
+  .collapse-pills {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: center;
+  }
+  .col-pill {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+  }
+  .col-pill.CRITICAL { background: var(--red-soft); border-color: rgba(239,68,68,0.4); color: #FCA5A5; }
+  .col-pill.WARNING { background: var(--gold-soft); border-color: rgba(245,158,11,0.4); color: #FCD34D; }
+
+  /* Pinch-Ban Strip */
+  .ban-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .ban-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .collapse-delta {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #FCA5A5;
+    background: var(--red-soft);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .phase-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .ban-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .ban-row {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .ban-row.critical { border-left: 2.5px solid var(--red); }
+  .ban-row-l { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ban-slot-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .btn-ban-mini {
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: var(--gold-soft);
+    color: #FCD34D;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .btn-ban-mini:hover { background: var(--gold); color: #1A1002; }
+
+  .action-foot {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 8px;
+  }
+  .btn-dossier {
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: var(--c9);
+    color: #04131E;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-dossier:hover { filter: brightness(1.08); }
+  .btn-brief {
+    height: 40px;
+    border: 1px solid var(--line-hi);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-brief:hover { border-color: var(--c9); }
+
+  /* Modal & Toast */
   .modal-backdrop {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(2, 6, 16, 0.82);
+    background: rgba(4, 7, 12, 0.78);
     backdrop-filter: blur(4px);
     z-index: 90;
     align-items: center;
@@ -349,24 +874,23 @@
   }
   .modal-backdrop.open { display: flex; }
   .modal-box {
-    background: var(--panel);
-    border: 1px solid var(--c9);
-    border-radius: 14px;
-    max-width: 720px;
+    background: var(--surface);
+    border: 1px solid var(--line-hi);
+    border-radius: 16px;
+    max-width: 640px;
     width: 100%;
     padding: 18px;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
   }
   .scrim-ta {
     width: 100%;
-    height: 250px;
-    background: #050b16;
-    color: #bae6fd;
+    height: 220px;
+    background: var(--bg);
+    color: #BAE6FD;
     border: 1px solid var(--line);
-    border-radius: 9px;
+    border-radius: 10px;
     padding: 10px;
     font-family: var(--mono);
-    font-size: .74rem;
+    font-size: 12px;
     margin-top: 10px;
     resize: vertical;
   }
@@ -374,188 +898,213 @@
     position: fixed;
     bottom: 20px;
     right: 20px;
-    background: #06283d;
+    background: var(--surface-2);
     border: 1px solid var(--c9);
-    color: #e0f2fe;
+    color: var(--ink);
     padding: 10px 15px;
     border-radius: 10px;
-    font-size: .8rem;
-    font-weight: 700;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    font-size: 13px;
+    font-weight: 600;
     opacity: 0;
     pointer-events: none;
-    transition: opacity .2s;
+    transition: opacity 0.2s;
     z-index: 120;
   }
   .toast.show { opacity: 1; }
+
+  @media (max-width: 1200px) {
+    .strip-inner { grid-template-columns: 1fr; }
+    .side-block.red { align-items: flex-start; }
+    .side-block.red .bans-row { justify-content: flex-start; }
+    .workspace { grid-template-columns: 1fr; }
+    .champ-grid { max-height: 300px; min-height: 220px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .radar-card { grid-template-columns: 1fr; justify-items: center; }
+  }
+  @media (max-width: 720px) {
+    .tree-flow, .tree-flow.depth4 { grid-template-columns: 1fr; }
+    .t-arrow { display: none; }
+    .rec-list { grid-template-columns: 1fr; }
+    .champ-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .picks-row { grid-template-columns: repeat(5, minmax(56px, 1fr)); overflow-x: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .radar-poly, .prob-fill, .champ-tile { transition: none; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap hrow">
-    <div>
-      <h1>☁️ Cloud9 FearlessOS <span class="v-badge">v3.0 WAR ROOM</span></h1>
-      <div class="sub">Cloud9 × JetBrains Hackathon · 4-Ply Alpha-Beta Minimax Solver · Phase-1/2 Pinch-Ban Planner · Printable Coach Dossier</div>
+
+<!-- 56px Broadcast Header -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="c9-mark">C9</div>
+      <span class="brand-name">FearlessOS</span>
     </div>
-    <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
-      <span class="pill" id="gridTag">GRID Schema Ready</span>
-      <span class="pill" id="poolMetaTag">58 Champs · 28 Synergies</span>
-      <span class="pill amber" id="minimaxTag">4-Ply α-β: -- nodes / --% pruned / -- ms</span>
-      <span class="pill green" id="winProbPill">C9 Win Prob: --%</span>
+
+    <div class="top-center">
+      <!-- Game Selector G1-G5 -->
+      <div class="seg" role="group" aria-label="Game Selector">
+        <button class="seg-btn c9-active" id="btnG1" type="button" onclick="loadSeriesPreset(0)">G1</button>
+        <button class="seg-btn c9-active" id="btnG2" type="button" onclick="loadSeriesPreset(1)">G2</button>
+        <button class="seg-btn c9-active active" id="btnG3" type="button" onclick="loadSeriesPreset(2)">G3</button>
+        <button class="seg-btn c9-active" id="btnG4" type="button" onclick="loadSeriesPreset(3)">G4</button>
+        <button class="seg-btn c9-active" id="btnG5" type="button" onclick="loadSeriesPreset(4)">G5</button>
+      </div>
+
+      <!-- Opponent Switcher -->
+      <div class="seg" id="oppSelectorBar" role="group" aria-label="Opponent Switcher"></div>
+    </div>
+
+    <div class="top-right">
+      <button class="btn-scrim" id="btnScrimOpen" type="button" onclick="openScrimModal()">📂 匯入 Scrim</button>
+      <div class="seg" role="group" aria-label="Language toggle">
+        <button class="seg-btn active" id="langZh" type="button" onclick="setUiLang('zh')">繁</button>
+        <button class="seg-btn" id="langEn" type="button" onclick="setUiLang('en')">EN</button>
+      </div>
     </div>
   </div>
 </header>
 
-<main class="wrap">
-  <!-- TOP CONTROL STRIP: OPPONENT SCOUTING SELECTOR + FEARLESS SERIES VAULT -->
-  <div class="top-strip">
-    <div class="box">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <strong style="color:#7dd3fc;font-size:.86rem">🎯 Live Opponent Scouting Profile (Switch Pro Archetype or Import Scrim)</strong>
-        <button class="btn btn-amber" onclick="openScrimModal()">📥 Import Scrim / GRID JSON</button>
+<!-- Horizontal Blue Side vs Red Side Broadcast Draft Strip -->
+<section class="broadcast-strip" aria-label="Live Draft Stage">
+  <div class="strip-inner">
+    <div class="side-block blue">
+      <div class="picks-row" id="ourSlots"></div>
+      <div class="bans-row" id="ourBansRow"></div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="prob-row">
+        <span style="color:var(--c9)" id="blueWinPct">C9 50%</span>
+        <span style="color:var(--red)" id="redWinPct">50% OPP</span>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px" id="oppSelectorBar"></div>
-      <div id="oppScoutSummary" style="margin-top:8px;font-size:.75rem;color:#cbd5e1;background:var(--card);padding:7px 10px;border-radius:8px;border-left:3px solid var(--red)">
-        Loading opponent scouting report...
+      <div class="prob-track">
+        <div class="prob-fill" id="winProbBar" style="width:50%"></div>
+      </div>
+      <div class="score-meta">
+        <span id="lockCounter">🔒 20 已鎖</span>
+        <button class="btn-reset-tiny" id="btnClearGame" type="button" onclick="clearCurrentGame()">↺ 重置</button>
       </div>
     </div>
 
-    <div class="box">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-        <div>
-          <strong style="color:#7dd3fc;font-size:.86rem" id="vaultTitle">🔥 Hard Fearless Lockout Vault (Game 3 Active)</strong>
-          <div style="font-size:.73rem;color:var(--muted)">Champions picked in prior games by EITHER team are permanently erased for the Bo5.</div>
-        </div>
-        <div style="display:flex;gap:5px;flex-wrap:wrap">
-          <button class="btn-ghost" id="btnG1" onclick="loadSeriesPreset(0)">G1 (0)</button>
-          <button class="btn-ghost" id="btnG2" onclick="loadSeriesPreset(1)">G2 (10)</button>
-          <button class="btn-ghost active" id="btnG3" onclick="loadSeriesPreset(2)">G3 (20!)</button>
-          <button class="btn-ghost" id="btnG4" onclick="loadSeriesPreset(3)">G4 (30!)</button>
-          <button class="btn-ghost" onclick="exportBrief()">📋 Copy Brief</button>
-          <button class="btn btn-green" id="exportDossierBtn" onclick="exportCoachDossier()">📄 Export War-Room Dossier</button>
-        </div>
-      </div>
-      <div class="locked-strip" id="lockedStrip"></div>
+    <div class="side-block red">
+      <div class="picks-row" id="oppSlots"></div>
+      <div class="bans-row" id="oppBansRow"></div>
     </div>
   </div>
+</section>
 
-  <!-- 3-COLUMN WAR ROOM -->
-  <div class="grid-main">
-    <!-- COLUMN 1: LIVE DRAFT BOARD + 58-CHAMPION DRAWER -->
-    <section class="box">
-      <h2>
-        <span>⚔️ Stage Draft Board</span>
-        <button class="btn-ghost" onclick="clearCurrentGame()">↺ Clear Current Game</button>
-      </h2>
-
-      <div style="font-size:.74rem;color:var(--muted);margin-bottom:8px">
-        Active Bans (<span id="banCount">0</span>/10 — click chip to remove):
-        <div id="banChips" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px"></div>
+<!-- Center Broadcast Stage (80% Viewport) -->
+<main class="workspace">
+  <!-- LEFT: Visual Champion Pool Grid -->
+  <section class="panel" aria-label="Champion Pool">
+    <div class="panel-head">
+      <span class="panel-title" id="lblChampPool">英雄池</span>
+      <div class="seg" role="group" aria-label="Click Action Target">
+        <button class="seg-btn c9-active active" id="actC9" type="button" onclick="setClickAction('C9')">+C9</button>
+        <button class="seg-btn" id="actOpp" type="button" onclick="setClickAction('OPP')">+敵方</button>
+        <button class="seg-btn" id="actBan" type="button" onclick="setClickAction('BAN')">禁用</button>
       </div>
+    </div>
 
-      <div class="slot-row">
-        <div>
-          <div style="font-size:.73rem;font-weight:900;color:var(--c9);margin-bottom:5px;letter-spacing:.03em">☁️ CLOUD9 KIA (BLUE)</div>
-          <div id="ourSlots"></div>
+    <div class="pool-controls">
+      <div class="seg" id="drawerRoleTabs" style="width:100%;justify-content:space-between"></div>
+      <input type="text" id="champSearch" class="search-input" placeholder="搜尋英雄..." oninput="renderChampGrid()">
+    </div>
+
+    <div class="champ-grid" id="champGrid"></div>
+  </section>
+
+  <!-- CENTER: 4-Ply Alpha-Beta Counter Tree + Animated SVG 5-Axis Comp Radar -->
+  <section class="panel" aria-label="Alpha-Beta Minimax & Comp Radar">
+    <div class="panel-head">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <div class="seg">
+          <button class="seg-btn c9-active active" id="mPick" type="button" onclick="setMode('PICK')">🎯 選角</button>
+          <button class="seg-btn c9-active" id="mBan" type="button" onclick="setMode('BAN')">✂️ 禁角</button>
         </div>
-        <div>
-          <div style="font-size:.73rem;font-weight:900;color:#fca5a5;margin-bottom:5px;letter-spacing:.03em" id="oppBoardHeader">🔴 OPPONENT (RED)</div>
-          <div id="oppSlots"></div>
+        <div class="seg">
+          <button class="seg-btn" id="btnDepth3" type="button" onclick="setMaxDepth(3)">3層</button>
+          <button class="seg-btn active" id="btnDepth4" type="button" onclick="setMaxDepth(4)">4層</button>
         </div>
       </div>
+      <span class="telemetry-chip" id="abTelemetryBadge">-- nodes · --% · --ms</span>
+    </div>
 
-      <div id="activeSynergyBox" style="margin-top:7px;font-size:.73rem"></div>
+    <!-- Interactive 4-Ply Alpha-Beta Counter Tree -->
+    <div id="minimaxTreeWrap"></div>
 
-      <!-- 58-CHAMPION INTERACTIVE PICKER -->
-      <div class="champ-drawer">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-          <strong style="font-size:.76rem;color:#bae6fd">58-Champion Legal Fearless Pool</strong>
-          <div style="display:flex;gap:4px" id="drawerRoleTabs"></div>
+    <!-- Top 4 Compact Candidates -->
+    <div class="rec-list" id="recs"></div>
+
+    <!-- Animated SVG 5-Axis Comp Radar -->
+    <div class="radar-card">
+      <div id="radarWrap" style="width:100%;text-align:center"></div>
+      <div class="radar-side">
+        <div class="panel-title" id="lblRadarTitle">五維陣容雷達</div>
+        <div class="radar-legend">
+          <span><span class="leg-dot" style="background:var(--c9)"></span>Cloud9</span>
+          <span><span class="leg-dot" style="background:var(--red)"></span><span id="radarOppName">OPP</span></span>
         </div>
-        <input type="text" id="champSearch" class="search-in" placeholder="Filter legal champions (e.g. Kalista, Renata, Poppy, Sylas)..." oninput="renderChampDrawer()">
-        <div class="champ-list" id="champDrawerList"></div>
-      </div>
-    </section>
-
-    <!-- COLUMN 2: 4-PLY ALPHA-BETA MINIMAX + PHASE-1/2 PINCH-BAN PLANNER + AI RECOMMENDATIONS -->
-    <section class="box">
-      <h2>
-        <span>🧠 FearlessOS Alpha-Beta Minimax Coach</span>
-        <div style="display:flex;gap:5px">
-          <button class="btn-ghost active" id="mPick" onclick="setMode('PICK')">🎯 Best Picks</button>
-          <button class="btn-ghost" id="mBan" onclick="setMode('BAN')">✂️ Pinch Bans</button>
+        <div class="split-row">
+          <span>C9</span>
+          <strong id="c9DmgSplit">0 AD / 0 AP</strong>
         </div>
-      </h2>
-
-      <!-- 3-PLY / 4-PLY ALPHA-BETA DEPTH SWITCHER & TELEMETRY -->
-      <div class="depth-bar">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <span style="font-size:.73rem;font-weight:800;color:#bae6fd">Search Depth:</span>
-          <button class="btn-ghost" id="btnDepth3" style="padding:3px 9px;font-size:.71rem" onclick="setMaxDepth(3)">3-Ply α-β</button>
-          <button class="btn-ghost active" id="btnDepth4" style="padding:3px 9px;font-size:.71rem" onclick="setMaxDepth(4)">4-Ply α-β (Deep)</button>
+        <div class="split-row">
+          <span id="oppSplitTag">OPP</span>
+          <strong id="oppDmgSplit">0 AD / 0 AP</strong>
         </div>
-        <span class="pill amber" id="abTelemetryBadge" style="font-size:.68rem">Nodes: -- · Pruned: --% · -- ms</span>
+        <div class="syn-wrap" id="activeSynergyBox"></div>
       </div>
+    </div>
+  </section>
 
-      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px" id="recRoleFilter"></div>
-
-      <!-- INTERACTIVE 3-PLY / 4-PLY COUNTER-RESPONSE TREE -->
-      <div id="minimaxTreeWrap"></div>
-
-      <!-- DYNAMIC FEARLESS PHASE-1 & PHASE-2 PINCH-BAN PLANNER CARD -->
-      <div id="banPlannerWrap"></div>
-
-      <!-- RECOMMENDATIONS LIST -->
-      <div id="recs"></div>
-    </section>
-
-    <!-- COLUMN 3: SVG 5-AXIS COMP RADAR + MONTE CARLO + RIFT MAP + POOL COLLAPSE -->
-    <section class="box">
-      <h2>
-        <span>📐 5-Axis Team Comp Radar</span>
-        <span style="font-size:.7rem;color:var(--muted);font-weight:600"><span style="color:var(--c9)">■ C9</span> vs <span style="color:var(--red)">■ OPP</span></span>
-      </h2>
-      <div id="radarWrap" style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:12px;text-align:center"></div>
-
-      <h2>
-        <span>🎲 500-Run Bo5 Monte Carlo Cascade</span>
-        <button class="btn-ghost" onclick="runMonteCarlo()">↻ Re-Sim</button>
-      </h2>
-      <div id="mcBox" style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.76rem">
-        Running 500 deterministic Hard Fearless trajectories...
+  <!-- RIGHT: Bo5 Win Probability Gauge + Pinch-Ban Strip + 1-Click Coach Dossier -->
+  <section class="panel right-stack" aria-label="Bo5 Gauge and Pinch-Ban Planner">
+    <div class="gauge-card" id="mcBox">
+      <svg viewBox="0 0 220 120" width="210" height="114" aria-label="Bo5 Win Probability Gauge">
+        <path d="M 22 104 A 88 88 0 0 1 198 104" fill="none" stroke="#1E293B" stroke-width="14" stroke-linecap="round"/>
+        <path id="gaugeArc" d="M 22 104 A 88 88 0 0 1 198 104" fill="none" stroke="#00AEEF" stroke-width="14" stroke-linecap="round"
+              stroke-dasharray="276.5" stroke-dashoffset="138" style="transition:stroke-dashoffset 0.45s cubic-bezier(.22,1,.36,1)"/>
+        <text id="gaugeVal" x="110" y="84" text-anchor="middle" fill="#F1F5F9" font-size="28" font-weight="800" font-family="ui-monospace, monospace">--%</text>
+        <text id="gaugeSub" x="110" y="106" text-anchor="middle" fill="#94A3B8" font-size="11" font-weight="600">Bo5 勝率預測</text>
+      </svg>
+      <div class="gauge-games">
+        <div class="g-stat"><div class="g-stat-k">G3</div><div class="g-stat-v" id="mcG3">--%</div></div>
+        <div class="g-stat"><div class="g-stat-k">G4</div><div class="g-stat-v" id="mcG4">--%</div></div>
+        <div class="g-stat"><div class="g-stat-k">G5</div><div class="g-stat-v" id="mcG5" style="color:var(--c9)">--%</div></div>
       </div>
+      <div class="collapse-pills" id="oppDep"></div>
+    </div>
 
-      <h2>🗺️ Summoner's Rift Objective Priority Map</h2>
-      <canvas id="riftMap" width="340" height="210" style="width:100%;border-radius:10px;border:1px solid var(--line);background:#061121;margin-bottom:12px;display:block"></canvas>
+    <!-- Compact Phase-1/2 Pinch-Ban Strip -->
+    <div class="ban-card" id="banPlannerWrap"></div>
 
-      <h2>⚠️ Opponent Comfort Pool Collapse</h2>
-      <div id="oppDep"></div>
-
-      <h2 style="margin-top:12px">🛡️ Cloud9 Remaining Comfort Pool</h2>
-      <div id="ourDep"></div>
-    </section>
-  </div>
+    <!-- 1-Click Coach Dossier & Brief -->
+    <div class="action-foot">
+      <button class="btn-dossier" id="exportDossierBtn" type="button" onclick="exportCoachDossier()">🖨️ 教練戰報</button>
+      <button class="btn-brief" id="btnCopyBrief" type="button" onclick="exportBrief()">📋 複製簡報</button>
+    </div>
+  </section>
 </main>
 
-<!-- SCRIM / GRID JSON IMPORTER MODAL -->
+<!-- SCRIM / GRID JSON MODAL -->
 <div class="modal-backdrop" id="scrimModal" onclick="if(event.target===this)closeScrimModal()">
   <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-      <h2 style="font-size:1.05rem;color:#7dd3fc;margin:0">📥 Coach Scrim Replay &amp; GRID Series JSON Importer</h2>
-      <button class="btn-ghost" onclick="closeScrimModal()">✕ Close</button>
+    <div class="panel-head" style="margin-bottom:8px">
+      <span class="panel-title" id="scrimModalTitle">📂 匯入 Scrim / GRID JSON</span>
+      <button class="btn-reset-tiny" type="button" onclick="closeScrimModal()">✕</button>
     </div>
-    <p style="font-size:.78rem;color:var(--muted);margin-top:6px">
-      Paste a custom scrim block or official <strong>GRID Esports <code>seriesState</code> JSON</strong> to dynamically extract opponent comfort pools &amp; prior Hard Fearless lockouts—saving 2+ hours of manual pre-match spreadsheet prep.
-    </p>
-    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px">
-      <button class="btn-ghost" onclick="loadSampleScrim('coachBlock')">📄 Load Coach Scrim Block (T1 Bootcamp)</button>
-      <button class="btn-ghost" onclick="loadSampleScrim('gridSeriesState')">🌐 Load GRID seriesState Schema (LEC Flex)</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn-scrim" type="button" onclick="loadSampleScrim('coachBlock')" id="btnSampleCoach">T1 訓練賽範本</button>
+      <button class="btn-scrim" type="button" onclick="loadSampleScrim('gridSeriesState')" id="btnSampleGrid">GRID 官方格式</button>
     </div>
     <textarea id="scrimJsonInput" class="scrim-ta" spellcheck="false"></textarea>
-    <div id="scrimError" style="color:#fca5a5;font-size:.76rem;margin-top:6px;min-height:18px"></div>
+    <div id="scrimError" style="color:#FCA5A5;font-size:12px;margin-top:6px;min-height:16px"></div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px">
-      <button class="btn-ghost" onclick="closeScrimModal()">Cancel</button>
-      <button class="btn" onclick="submitScrimImport()">⚡ Import Scrim &amp; Update War Room</button>
+      <button class="btn-scrim" type="button" onclick="closeScrimModal()" id="btnScrimCancel">取消</button>
+      <button class="btn-dossier" style="height:34px;padding:0 16px" type="button" onclick="submitScrimImport()" id="btnScrimSubmit">⚡ 匯入</button>
     </div>
   </div>
 </div>
@@ -563,21 +1112,129 @@
 <div class="toast" id="toast"></div>
 
 <script>
+let uiLang = 'zh';
 let BOOT = null;
 let opponentKey = 'OPP';
 let priorGames = [];
-let activePresetIdx = 2;
 let currentBans = ['Aurora', 'Poppy'];
 let ourPicks = ['Taliyah'];
 let oppPicks = ['Ornn', 'Zyra'];
 let mode = 'PICK';
 let maxDepth = 4;
+let clickAction = 'C9';
 let targetRole = null;
 let drawerRole = 'ALL';
 let selectedRecId = null;
 let lastResult = null;
 let lastBanPlan = null;
 let lastMonteCarlo = null;
+
+// Disjoint Game 4 sample for authentic G5 Silver Scrapes (40 Hard Fearless locked champions)
+const EXTENDED_GAME_4_SAMPLE = {
+  gameNumber: 4,
+  winner: 'OPP',
+  blueTeam: 'OPP',
+  redTeam: 'C9',
+  bluePicks: ['Renekton', 'LeeSin', 'Galio', 'Ezreal', 'Alistar'],
+  redPicks: ['Aatrox', 'Wukong', 'Yone', 'Jinx', 'Lulu'],
+};
+
+const I18N = {
+  zh: {
+    scrimBtn: '📂 匯入 Scrim',
+    champPool: '英雄池',
+    actC9: '+C9',
+    actOpp: '+敵方',
+    actBan: '禁用',
+    searchPh: '搜尋英雄...',
+    pickMode: '🎯 選角',
+    banMode: '✂️ 禁角',
+    d3: '3層',
+    d4: '4層',
+    radarTitle: '五維陣容雷達',
+    gaugeSub: 'Bo5 勝率預測',
+    dossierBtn: '🖨️ 教練戰報',
+    briefBtn: '📋 複製簡報',
+    clearBtn: '↺ 重置',
+    lockedTxt: (n) => `🔒 ${n} 已鎖`,
+    banLbl: '禁用',
+    roles: { ALL: '全部', TOP: '上', JGL: '野', MID: '中', BOT: '下', SUP: '輔' },
+    radarAxes: ['開戰', '後期', '前期', '保排', '傷害'],
+    ply1: '第1層 · 我方鎖定',
+    ply2: '第2層 · 敵方反制',
+    ply3: '第3層 · 我方懲罰',
+    ply4: '第4層 · 敵方止損',
+    trapWarn: '⚠️ 陷阱警告',
+    trapStrip: '⚠️ 陷阱:',
+    lockPick: '鎖定',
+    lockBan: '禁用',
+    pinchTitle: '針鋒禁角規劃',
+    applyP1: '⚡ 套用首輪',
+    p1Title: '首輪 3 禁 (B1–B3)',
+    p2Title: '次輪 2 禁 (B4–B5)',
+    addBanBtn: '+禁',
+    scrimTitle: '📂 匯入 Scrim / GRID JSON',
+    sampleCoach: 'T1 訓練賽範本',
+    sampleGrid: 'GRID 官方格式',
+    cancel: '取消',
+    submit: '⚡ 匯入',
+    noSyn: '尚無連動組合',
+    oppLabels: { OPP: 'LCK 運營', LPL_SKIRMISH: 'LPL 團戰', LTA_RIVAL: 'LTA 勁敵' },
+  },
+  en: {
+    scrimBtn: '📂 Import Scrim',
+    champPool: 'Champion Pool',
+    actC9: '+C9',
+    actOpp: '+OPP',
+    actBan: 'Ban',
+    searchPh: 'Search champion...',
+    pickMode: '🎯 Picks',
+    banMode: '✂️ Bans',
+    d3: '3-Ply',
+    d4: '4-Ply',
+    radarTitle: '5-Axis Team Comp Radar',
+    gaugeSub: 'Bo5 Win Prob',
+    dossierBtn: '🖨️ Coach Dossier',
+    briefBtn: '📋 Copy Brief',
+    clearBtn: '↺ Reset',
+    lockedTxt: (n) => `🔒 ${n} Locked`,
+    banLbl: 'Bans',
+    roles: { ALL: 'ALL', TOP: 'TOP', JGL: 'JGL', MID: 'MID', BOT: 'BOT', SUP: 'SUP' },
+    radarAxes: ['Engage', 'Scaling', 'Early', 'Peel', 'Dmg Bal'],
+    ply1: 'PLY 1 · C9 LOCK',
+    ply2: 'PLY 2 · ENEMY COUNTER',
+    ply3: 'PLY 3 · C9 PUNISH',
+    ply4: 'PLY 4 · ENEMY MITIGATION',
+    trapWarn: '⚠️ Trap Pick',
+    trapStrip: '⚠️ Traps:',
+    lockPick: 'Lock',
+    lockBan: 'Ban',
+    pinchTitle: 'Pinch-Ban Plan',
+    applyP1: '⚡ Apply P1',
+    p1Title: 'Phase 1 (B1–B3)',
+    p2Title: 'Phase 2 (B4–B5)',
+    addBanBtn: '+Ban',
+    scrimTitle: '📂 Import Scrim / GRID JSON',
+    sampleCoach: 'T1 Scrim Sample',
+    sampleGrid: 'GRID Series JSON',
+    cancel: 'Cancel',
+    submit: '⚡ Import',
+    noSyn: 'No active synergy',
+    oppLabels: { OPP: 'LCK Macro', LPL_SKIRMISH: 'LPL Dive', LTA_RIVAL: 'LTA Rival' },
+  },
+};
+
+const ROLE_COLORS = {
+  TOP: '#3B82F6',
+  JGL: '#10B981',
+  MID: '#8B5CF6',
+  BOT: '#F59E0B',
+  SUP: '#06B6D4',
+};
+
+function t(key) {
+  return I18N[uiLang][key];
+}
 
 function esc(str) {
   return String(str ?? '')
@@ -592,49 +1249,87 @@ function safeId(str) {
   return String(str ?? '').replace(/[^A-Za-z0-9_]/g, '');
 }
 
+function champById(id) {
+  return BOOT?.champions.find((c) => c.id === id) || null;
+}
+
+function champMonogram(name) {
+  const clean = String(name || '??').replace(/[^A-Za-z0-9 ]/g, '').trim();
+  const parts = clean.split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return clean.slice(0, 2).toUpperCase();
+}
+
+function roleColor(ch) {
+  return ROLE_COLORS[ch?.roles?.[0]] || '#475569';
+}
+
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
+  window.__toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
-function champById(id) {
-  return BOOT?.champions.find((c) => c.id === id) || null;
+function setUiLang(lang) {
+  uiLang = lang === 'en' ? 'en' : 'zh';
+  document.documentElement.lang = uiLang === 'zh' ? 'zh-HK' : 'en';
+  document.getElementById('langZh').classList.toggle('active', uiLang === 'zh');
+  document.getElementById('langEn').classList.toggle('active', uiLang === 'en');
+
+  document.getElementById('btnScrimOpen').textContent = t('scrimBtn');
+  document.getElementById('lblChampPool').textContent = t('champPool');
+  document.getElementById('actC9').textContent = t('actC9');
+  document.getElementById('actOpp').textContent = t('actOpp');
+  document.getElementById('actBan').textContent = t('actBan');
+  document.getElementById('champSearch').placeholder = t('searchPh');
+  document.getElementById('mPick').textContent = t('pickMode');
+  document.getElementById('mBan').textContent = t('banMode');
+  document.getElementById('btnDepth3').textContent = t('d3');
+  document.getElementById('btnDepth4').textContent = t('d4');
+  document.getElementById('lblRadarTitle').textContent = t('radarTitle');
+  document.getElementById('gaugeSub').textContent = t('gaugeSub');
+  document.getElementById('exportDossierBtn').textContent = t('dossierBtn');
+  document.getElementById('btnCopyBrief').textContent = t('briefBtn');
+  document.getElementById('btnClearGame').textContent = t('clearBtn');
+  document.getElementById('scrimModalTitle').textContent = t('scrimTitle');
+  document.getElementById('btnSampleCoach').textContent = t('sampleCoach');
+  document.getElementById('btnSampleGrid').textContent = t('sampleGrid');
+  document.getElementById('btnScrimCancel').textContent = t('cancel');
+  document.getElementById('btnScrimSubmit').textContent = t('submit');
+
+  renderOpponentSelector();
+  renderRoleTabs();
+  if (lastResult) renderAll(lastResult, lastBanPlan);
 }
 
 async function init() {
   const res = await fetch('/api/bootstrap');
   BOOT = await res.json();
-  document.getElementById('gridTag').textContent = BOOT.gridMode;
-  document.getElementById('poolMetaTag').textContent = `${BOOT.champions.length} Champs · ${BOOT.synergies.length} Synergies`;
   priorGames = BOOT.samplePriorGames.slice(0, 2);
   renderOpponentSelector();
-  renderRoleFilters();
+  renderRoleTabs();
   await refresh();
 }
 
 function renderOpponentSelector() {
+  const labels = t('oppLabels');
   const order = [
-    { key: 'OPP', label: '🇰🇷 LCK Macro Titan' },
-    { key: 'LPL_SKIRMISH', label: '🇨🇳 LPL Dive & Skirmish' },
-    { key: 'LTA_RIVAL', label: '🇺🇸 LTA Domestic Rival' },
+    { key: 'OPP', label: labels.OPP },
+    { key: 'LPL_SKIRMISH', label: labels.LPL_SKIRMISH },
+    { key: 'LTA_RIVAL', label: labels.LTA_RIVAL },
   ];
   if (BOOT?.teams?.CUSTOM_SCRIM) {
-    order.push({ key: 'CUSTOM_SCRIM', label: `📥 ${BOOT.teams.CUSTOM_SCRIM.name}` });
+    order.push({ key: 'CUSTOM_SCRIM', label: BOOT.teams.CUSTOM_SCRIM.name.slice(0, 12) });
   }
   document.getElementById('oppSelectorBar').innerHTML = order
-    .map((o) => `<button class="btn-ghost ${opponentKey === o.key ? 'active' : ''}" onclick="selectOpponent('${safeId(o.key)}')">${esc(o.label)}</button>`)
+    .map((o) => `<button class="seg-btn ${opponentKey === o.key ? 'active' : ''}" type="button" onclick="selectOpponent('${safeId(o.key)}')">${esc(o.label)}</button>`)
     .join('');
 
-  const t = BOOT?.teams?.[opponentKey];
-  if (t) {
-    document.getElementById('oppBoardHeader').textContent = `🔴 ${t.name.toUpperCase()}`;
-    document.getElementById('oppScoutSummary').innerHTML =
-      `<strong>${esc(t.name)}</strong> <span class="pill red" style="margin-left:6px">${esc(t.region)} · ${esc(t.archetype || 'Pro Bo5')}</span>` +
-      `<div style="margin-top:4px;color:#94a3b8">${esc(t.scoutingSummary || '')}</div>`;
-  }
+  const oppShort = order.find((o) => o.key === opponentKey)?.label || 'OPP';
+  document.getElementById('radarOppName').textContent = oppShort;
+  document.getElementById('oppSplitTag').textContent = oppShort;
 }
 
 function selectOpponent(key) {
@@ -644,6 +1339,14 @@ function selectOpponent(key) {
   refresh();
 }
 
+function setClickAction(act) {
+  clickAction = act;
+  document.getElementById('actC9').classList.toggle('active', act === 'C9');
+  document.getElementById('actOpp').classList.toggle('active', act === 'OPP');
+  document.getElementById('actBan').classList.toggle('active', act === 'BAN');
+  renderChampGrid();
+}
+
 function setMaxDepth(d) {
   maxDepth = d === 3 ? 3 : 4;
   document.getElementById('btnDepth3').classList.toggle('active', maxDepth === 3);
@@ -651,46 +1354,44 @@ function setMaxDepth(d) {
   refresh();
 }
 
-function renderRoleFilters() {
-  const roles = ['ALL', 'TOP', 'JGL', 'MID', 'BOT', 'SUP'];
-  document.getElementById('recRoleFilter').innerHTML = roles
-    .map((r) => {
-      const active = (r === 'ALL' && !targetRole) || targetRole === r;
-      return `<button class="btn-ghost ${active ? 'active' : ''}" style="padding:3px 9px;font-size:.71rem" onclick="setTargetRole('${r}')">${r === 'ALL' ? 'All Open Roles' : r}</button>`;
-    })
-    .join('');
-
-  document.getElementById('drawerRoleTabs').innerHTML = roles
-    .map((r) => `<button class="btn-mini ${drawerRole === r ? 'c9' : ''}" style="${drawerRole === r ? 'border-color:var(--c9);color:var(--c9)' : ''}" onclick="setDrawerRole('${r}')">${r}</button>`)
-    .join('');
+function setMode(m) {
+  mode = m;
+  document.getElementById('mPick').classList.toggle('active', m === 'PICK');
+  document.getElementById('mBan').classList.toggle('active', m === 'BAN');
+  refresh();
 }
 
-function setTargetRole(r) {
-  targetRole = r === 'ALL' ? null : r;
-  selectedRecId = null;
-  renderRoleFilters();
-  refresh();
+function renderRoleTabs() {
+  const roles = ['ALL', 'TOP', 'JGL', 'MID', 'BOT', 'SUP'];
+  const rMap = t('roles');
+  document.getElementById('drawerRoleTabs').innerHTML = roles
+    .map((r) => `<button class="seg-btn ${drawerRole === r ? 'active' : ''}" style="flex:1;padding:4px 4px" type="button" onclick="setDrawerRole('${r}')">${esc(rMap[r])}</button>`)
+    .join('');
 }
 
 function setDrawerRole(r) {
   drawerRole = r;
-  renderRoleFilters();
-  renderChampDrawer();
+  targetRole = r === 'ALL' ? null : r;
+  selectedRecId = null;
+  renderRoleTabs();
+  renderChampGrid();
+  refresh();
 }
 
 function loadSeriesPreset(n) {
-  activePresetIdx = n;
-  ['btnG1', 'btnG2', 'btnG3', 'btnG4'].forEach((id, idx) => {
+  ['btnG1', 'btnG2', 'btnG3', 'btnG4', 'btnG5'].forEach((id, idx) => {
     document.getElementById(id)?.classList.toggle('active', idx === n);
   });
   if (n <= 2) {
     priorGames = BOOT.samplePriorGames.slice(0, n);
-  } else {
+  } else if (n === 3) {
     priorGames = [...BOOT.samplePriorGames, BOOT.extendedGame3Sample];
+  } else {
+    priorGames = [...BOOT.samplePriorGames, BOOT.extendedGame3Sample, EXTENDED_GAME_4_SAMPLE];
   }
-  ourPicks = n === 2 ? ['Taliyah'] : n === 3 ? ['Jax'] : [];
-  oppPicks = n === 2 ? ['Ornn', 'Zyra'] : n === 3 ? ['Gragas', 'Wukong'] : [];
-  currentBans = n === 2 ? ['Aurora', 'Poppy'] : n === 3 ? ['Yone', 'Lulu'] : [];
+  ourPicks = n === 2 ? ['Taliyah'] : n === 3 ? ['Jax'] : n === 4 ? ['Camille'] : [];
+  oppPicks = n === 2 ? ['Ornn', 'Zyra'] : n === 3 ? ['Gragas', 'Wukong'] : n === 4 ? ['Gragas', 'Viego'] : [];
+  currentBans = n === 2 ? ['Aurora', 'Poppy'] : n === 3 ? ['Yone', 'Lulu'] : n === 4 ? ['Poppy', 'TahmKench'] : [];
   selectedRecId = null;
   refresh();
 }
@@ -703,16 +1404,16 @@ function clearCurrentGame() {
   refresh();
 }
 
-function setMode(m) {
-  mode = m;
-  document.getElementById('mPick').classList.toggle('active', m === 'PICK');
-  document.getElementById('mBan').classList.toggle('active', m === 'BAN');
-  refresh();
-}
-
 function isUnavailable(id) {
   const locked = lastResult?.fearlessLocked || [];
   return locked.includes(id) || currentBans.includes(id) || ourPicks.includes(id) || oppPicks.includes(id);
+}
+
+function handleTileClick(id) {
+  if (isUnavailable(id)) return;
+  if (clickAction === 'C9') addOur(id);
+  else if (clickAction === 'OPP') addOpp(id);
+  else addBan(id);
 }
 
 function addOur(id) {
@@ -736,6 +1437,10 @@ function addBan(id) {
     refresh();
   }
 }
+function removeOur(idx) { ourPicks.splice(idx, 1); selectedRecId = null; refresh(); }
+function removeOpp(idx) { oppPicks.splice(idx, 1); selectedRecId = null; refresh(); }
+function removeBan(id) { currentBans = currentBans.filter((b) => b !== id); selectedRecId = null; refresh(); }
+
 function applyPhase1Bans() {
   if (!lastBanPlan?.phase1Bans?.length) return;
   let added = 0;
@@ -748,12 +1453,9 @@ function applyPhase1Bans() {
   if (added > 0) {
     selectedRecId = null;
     refresh();
-    showToast(`✂️ Applied ${added} Phase-1 Pinch Ban(s)!`);
+    showToast(uiLang === 'zh' ? `已套用 ${added} 個首輪禁角` : `Applied ${added} Phase-1 bans`);
   }
 }
-function removeOur(idx) { ourPicks.splice(idx, 1); selectedRecId = null; refresh(); }
-function removeOpp(idx) { oppPicks.splice(idx, 1); selectedRecId = null; refresh(); }
-function removeBan(id) { currentBans = currentBans.filter((b) => b !== id); selectedRecId = null; refresh(); }
 
 function inspectRec(champId) {
   selectedRecId = champId;
@@ -800,116 +1502,108 @@ async function refresh() {
   const bp = await banRes.json();
   lastResult = d;
   lastBanPlan = bp;
-
-  const gameNumber = priorGames.length + 1;
-  document.getElementById('vaultTitle').textContent =
-    `🔥 Hard Fearless Lockout Vault (Game ${gameNumber} Active — ${d.fearlessLockedCount} Champions Permanently Locked!)`;
-  document.getElementById('winProbPill').textContent = `C9 Win Prob: ${d.estimatedWinProbability}%`;
-  if (d.lookahead) {
-    const lh = d.lookahead;
-    document.getElementById('minimaxTag').textContent =
-      `${lh.plyDepth}-Ply α-β: ${lh.nodesEvaluated} nodes / ${lh.pruningEfficiencyPct}% pruned / ${lh.solveTimeMs} ms`;
-    document.getElementById('abTelemetryBadge').textContent =
-      `Nodes: ${lh.nodesEvaluated} · Pruned: ${lh.prunedNodes} (${lh.pruningEfficiencyPct}%) · ${lh.solveTimeMs} ms`;
-  }
-
-  document.getElementById('lockedStrip').innerHTML = d.fearlessLocked.length
-    ? d.fearlessLocked.map((id) => `<span class="chip-lock">🔒 ${esc(champById(id)?.name || id)}</span>`).join('')
-    : '<span style="font-size:.76rem;color:var(--green)">Game 1 Fresh Board — 0 prior Hard Fearless lockouts</span>';
-
-  document.getElementById('banCount').textContent = String(currentBans.length);
-  document.getElementById('banChips').innerHTML = currentBans.length
-    ? currentBans.map((id) => `<span class="chip-ban" onclick="removeBan('${safeId(id)}')">🚫 ${esc(champById(id)?.name || id)} ×</span>`).join('')
-    : '<span style="color:#64748b">None</span>';
-
-  const renderSlot = (arr, side) =>
-    [0, 1, 2, 3, 4]
-      .map((i) => {
-        const cid = arr[i];
-        const ch = cid ? champById(cid) : null;
-        const prefix = side === 'blue' ? `B${i + 1}` : `R${i + 1}`;
-        const removeFn = side === 'blue' ? `removeOur(${i})` : `removeOpp(${i})`;
-        return `<div class="slot ${side}">
-          <strong>${prefix}</strong>
-          ${
-            ch
-              ? `<span style="display:flex;align-items:center;gap:5px">
-                  <strong>${esc(ch.name)}</strong>
-                  <span class="f-tag">${esc(ch.roles[0])} · ${esc(ch.dmg)}</span>
-                  <span class="slot-x" title="Remove" onclick="${removeFn}">×</span>
-                </span>`
-              : '<span style="color:#64748b">— Open —</span>'
-          }
-        </div>`;
-      })
-      .join('');
-
-  document.getElementById('ourSlots').innerHTML = renderSlot(ourPicks, 'blue');
-  document.getElementById('oppSlots').innerHTML = renderSlot(oppPicks, 'red');
-
-  const synLines = [];
-  for (const s of d.ourComp.activeSynergies || []) {
-    synLines.push(`<div style="color:#6ee7b7;margin-bottom:3px">⚡ <strong>C9 Synergy (${esc(s.pair.join(' + '))})</strong>: ${esc(s.label)} (+${esc(s.bonus)})</div>`);
-  }
-  for (const s of d.oppComp.activeSynergies || []) {
-    synLines.push(`<div style="color:#fca5a5;margin-bottom:3px">⚠️ <strong>Enemy Synergy (${esc(s.pair.join(' + '))})</strong>: ${esc(s.label)} (+${esc(s.bonus)})</div>`);
-  }
-  document.getElementById('activeSynergyBox').innerHTML = synLines.join('');
-
-  renderChampDrawer();
-  renderMinimaxTree(d);
-  renderBanPlanner(bp);
-  renderRecommendations(d);
-  renderRadarChart(d.ourComp, d.oppComp);
-
-  const renderDep = (dep) =>
-    Object.entries(dep.byRole)
-      .map(
-        ([role, info]) => `
-      <div class="dep-row">
-        <div>
-          <strong>${esc(role)}</strong> <span style="color:var(--muted)">(${esc(info.player)})</span><br>
-          <span style="font-size:.7rem;color:#94a3b8">Playable: ${info.remaining.map(esc).join(', ') || '0 COMFORT PICKS LEFT!'}</span>
-        </div>
-        <span class="${esc(info.risk)}">${info.remaining.length}/${info.total} ${esc(info.risk)}</span>
-      </div>`
-      )
-      .join('');
-
-  document.getElementById('oppDep').innerHTML = renderDep(d.oppDepletion);
-  document.getElementById('ourDep').innerHTML = renderDep(d.ourDepletion);
-
-  drawRiftMap(d);
+  renderAll(d, bp);
   runMonteCarlo();
 }
 
-function renderChampDrawer() {
+function renderAll(d, bp) {
+  const winP = Math.max(5, Math.min(95, Number(d.estimatedWinProbability || 50)));
+  document.getElementById('blueWinPct').textContent = `C9 ${winP}%`;
+  document.getElementById('redWinPct').textContent = `${100 - winP}% OPP`;
+  document.getElementById('winProbBar').style.width = `${winP}%`;
+  document.getElementById('lockCounter').textContent = t('lockedTxt')(d.fearlessLockedCount || 0);
+
+  if (d.lookahead) {
+    const lh = d.lookahead;
+    document.getElementById('abTelemetryBadge').textContent =
+      `${lh.plyDepth}P · ${lh.pruningEfficiencyPct}% · ${lh.solveTimeMs}ms`;
+  }
+
+  renderStageBar();
+  renderChampGrid();
+  renderMinimaxTree(d);
+  renderRecommendations(d);
+  renderRadarChart(d.ourComp, d.oppComp);
+  renderBanPlanner(bp);
+  renderDepletionPills(d.oppDepletion);
+}
+
+function renderStageBar() {
+  const renderPicks = (arr, side) =>
+    [0, 1, 2, 3, 4].map((i) => {
+      const cid = arr[i];
+      const ch = cid ? champById(cid) : null;
+      const prefix = side === 'blue' ? `B${i + 1}` : `R${i + 1}`;
+      const delFn = side === 'blue' ? `removeOur(${i})` : `removeOpp(${i})`;
+      if (!ch) {
+        return `<div class="pick-slot ${side} empty"><span class="slot-empty-lbl">${prefix}</span></div>`;
+      }
+      return `<div class="pick-slot ${side}">
+        <div class="slot-left">
+          <span class="mini-av" style="background:${roleColor(ch)}">${esc(champMonogram(ch.name))}</span>
+          <div style="min-width:0">
+            <div class="slot-name">${esc(ch.name)}</div>
+            <div class="slot-role">${esc(ch.roles[0])}</div>
+          </div>
+        </div>
+        <button class="slot-del" type="button" onclick="${delFn}" aria-label="Remove">×</button>
+      </div>`;
+    }).join('');
+
+  document.getElementById('ourSlots').innerHTML = renderPicks(ourPicks, 'blue');
+  document.getElementById('oppSlots').innerHTML = renderPicks(oppPicks, 'red');
+
+  const blueBans = currentBans.filter((_, idx) => idx % 2 === 0);
+  const redBans = currentBans.filter((_, idx) => idx % 2 === 1);
+  const renderBanRow = (arr) => {
+    const chips = arr.map((id) =>
+      `<button type="button" class="ban-chip" onclick="removeBan('${safeId(id)}')">${esc(champById(id)?.name || id)} ×</button>`
+    );
+    for (let i = arr.length; i < 5; i++) chips.push('<span class="ban-empty"></span>');
+    return `<span class="ban-lbl">${esc(t('banLbl'))}</span>` + chips.join('');
+  };
+
+  document.getElementById('ourBansRow').innerHTML = renderBanRow(blueBans);
+  document.getElementById('oppBansRow').innerHTML = renderBanRow(redBans);
+}
+
+function renderChampGrid() {
   if (!BOOT) return;
   const q = (document.getElementById('champSearch').value || '').trim().toLowerCase();
-  const avail = BOOT.champions.filter((c) => {
-    if (isUnavailable(c.id)) return false;
+  const lockedSet = new Set(lastResult?.fearlessLocked || []);
+  const ourSet = new Set(ourPicks);
+  const oppSet = new Set(oppPicks);
+  const banSet = new Set(currentBans);
+
+  const list = BOOT.champions.filter((c) => {
     if (drawerRole !== 'ALL' && !c.roles.includes(drawerRole)) return false;
-    if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q) && !c.tags.some((t) => t.includes(q))) return false;
+    if (q && !c.name.toLowerCase().includes(q) && !c.id.toLowerCase().includes(q)) return false;
     return true;
   });
 
-  document.getElementById('champDrawerList').innerHTML = avail.length
-    ? avail
-        .map(
-          (c) => `<div class="champ-row">
-          <div>
-            <strong>${esc(c.name)}</strong>
-            <span class="f-tag" style="margin-left:4px">${esc(c.roles.join('/'))} · ${esc(c.dmg)}</span>
-          </div>
-          <div style="display:flex;gap:4px">
-            <button class="btn-mini c9" onclick="addOur('${safeId(c.id)}')">+C9</button>
-            <button class="btn-mini opp" onclick="addOpp('${safeId(c.id)}')">+Opp</button>
-            <button class="btn-mini ban" onclick="addBan('${safeId(c.id)}')">Ban</button>
-          </div>
-        </div>`
-        )
-        .join('')
-    : '<div style="font-size:.74rem;color:var(--muted);padding:6px">No matching unlocked champions.</div>';
+  // Available first, Hard Fearless locked visually visible right below with 🔒
+  list.sort((a, b) => Number(isUnavailable(a.id)) - Number(isUnavailable(b.id)));
+
+  const targetCls = clickAction === 'OPP' ? 'target-opp' : clickAction === 'BAN' ? 'target-ban' : '';
+  document.getElementById('champGrid').innerHTML = list.map((c) => {
+    const isLocked = lockedSet.has(c.id);
+    const isOur = ourSet.has(c.id);
+    const isOpp = oppSet.has(c.id);
+    const isBan = banSet.has(c.id);
+    const unavail = isLocked || isOur || isOpp || isBan;
+    let stateCls = '';
+    let badge = '';
+    if (isLocked) { stateCls = 'fearless-locked unavailable'; badge = '<span class="tile-badge">🔒</span>'; }
+    else if (isOur) { stateCls = 'picked-c9 unavailable'; badge = '<span class="tile-badge c9">C9</span>'; }
+    else if (isOpp) { stateCls = 'picked-opp unavailable'; badge = '<span class="tile-badge opp">RED</span>'; }
+    else if (isBan) { stateCls = 'banned unavailable'; badge = `<span class="tile-badge ban">${uiLang === 'zh' ? '禁' : 'BAN'}</span>`; }
+
+    return `<button type="button" class="champ-tile ${targetCls} ${stateCls}" ${unavail ? 'disabled' : ''} onclick="handleTileClick('${safeId(c.id)}')" title="${esc(c.name)} (${esc(c.roles.join('/'))})">
+      ${badge}
+      <span class="tile-av" style="background:${roleColor(c)}">${esc(champMonogram(c.name))}</span>
+      <span class="tile-name">${esc(c.name)}</span>
+    </button>`;
+  }).join('');
 }
 
 function renderMinimaxTree(d) {
@@ -919,110 +1613,158 @@ function renderMinimaxTree(d) {
     return;
   }
 
-  const activeNode =
+  const active =
     d.recommendations.find((r) => r.championId === selectedRecId) ||
-    d.lookahead.trapPicksDetected.find((t) => t.championId === selectedRecId) ||
+    d.lookahead.trapPicksDetected.find((tr) => tr.championId === selectedRecId) ||
     d.recommendations[0];
 
-  const swing = activeNode.winRateSwingPct ?? 0;
+  const ch1 = champById(active.championId);
+  const swing = active.winRateSwingPct ?? 0;
   const swingStr = `${swing >= 0 ? '+' : ''}${swing}% WR`;
-  const enemy = activeNode.enemyBestReply;
-  const punish = activeNode.ourFollowUpPunish;
-  const mitigation = activeNode.enemyFinalMitigation;
-  const traps = d.lookahead.trapPicksDetected || [];
+  const enemy = active.enemyBestReply;
+  const punish = active.ourFollowUpPunish;
+  const mitigation = active.enemyFinalMitigation;
   const depth = d.lookahead.plyDepth || 4;
+  const traps = d.lookahead.trapPicksDetected || [];
 
-  const ply4Html =
-    depth >= 4
-      ? `<div class="tree-arrow">➔</div>
-        <div class="tree-node ply4">
-          ${
-            mitigation
-              ? `<div>
-                  <div class="ply-tag">PLY 4 · ENEMY MITIGATION</div>
-                  <div style="font-size:.83rem;font-weight:900;color:#fed7aa;margin-top:2px">${esc(mitigation.name)} <span style="font-size:.68rem;color:#fdba74">(${esc(mitigation.role)})</span></div>
-                  <div style="font-size:.67rem;color:#cbd5e1;margin-top:3px">${esc(mitigation.reason)}</div>
-                </div>
-                <div style="margin-top:6px">
-                  <span class="f-tag" style="border-color:var(--orange);color:#fdba74">${mitigation.countersFollowUp ? 'MITIGATES PUNISH' : 'STABILIZER'} · ${esc(mitigation.score)}</span>
-                </div>`
-              : `<div style="color:var(--muted)">Opponent 5/5 locked</div>`
-          }
-        </div>`
-      : '';
+  const nodeCard = (cls, plyLabel, item, footHtml) => {
+    if (!item) {
+      return `<div class="t-node ${cls}"><div class="t-ply">${esc(plyLabel)}</div><div class="t-role">—</div></div>`;
+    }
+    const ch = champById(item.championId);
+    return `<div class="t-node ${cls}">
+      <div class="t-ply">${esc(plyLabel)}</div>
+      <div class="t-champ">
+        <span class="mini-av" style="background:${roleColor(ch)}">${esc(champMonogram(item.name))}</span>
+        <div style="min-width:0">
+          <div class="t-name">${esc(item.name)}</div>
+          <div class="t-role">${esc(item.role || ch?.roles?.[0] || '')}</div>
+        </div>
+      </div>
+      <div class="t-foot">${footHtml}</div>
+    </div>`;
+  };
+
+  const p1Foot = `
+    <span class="wr-pill ${swing < 0 ? 'neg' : ''}">${esc(swingStr)}</span>
+    ${active.isTrapPick ? `<span class="trap-pill">${esc(t('trapWarn'))}</span>` : ''}
+  `;
+  const p2Foot = enemy ? `<span class="t-role">${enemy.isDirectCounter ? '⚡ Counter' : ''} ${esc(enemy.score)}</span>` : '';
+  const p3Foot = punish ? `<span class="t-role" style="color:#6EE7B7">${esc(punish.score)}</span>` : '';
+  const p4Foot = mitigation ? `<span class="t-role" style="color:#FCD34D">${esc(mitigation.score)}</span>` : '';
+
+  const ply4Html = depth >= 4
+    ? `<div class="t-arrow">→</div>${nodeCard('p4', t('ply4'), mitigation, p4Foot)}`
+    : '';
+
+  const trapHtml = traps.length
+    ? `<div class="trap-strip">
+        <strong>${esc(t('trapStrip'))}</strong>
+        ${traps.slice(0, 3).map((tr) =>
+          `<button type="button" class="trap-jump" onclick="inspectRec('${safeId(tr.championId)}')">${esc(tr.name)} → ${esc(tr.enemyBestReply?.name || '')}</button>`
+        ).join('')}
+      </div>`
+    : '';
 
   wrap.innerHTML = `
-    <div class="tree-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-        <strong style="font-size:.79rem;color:#7dd3fc">🌳 ${depth}-Ply Alpha-Beta Counter-Response Tree <span style="color:var(--muted);font-weight:500">(click any pick below to inspect)</span></strong>
-        <span style="font-family:var(--mono);font-size:.68rem;color:#fde68a">${d.lookahead.nodesEvaluated} eval · ${d.lookahead.pruningEfficiencyPct}% pruned · ${d.lookahead.solveTimeMs} ms</span>
-      </div>
-
-      <div class="tree-grid ${depth >= 4 ? 'depth4' : ''}">
-        <div class="tree-node ply1">
-          <div>
-            <div class="ply-tag">PLY 1 · C9 LOCK</div>
-            <div style="font-size:.85rem;font-weight:900;color:#e0f2fe;margin-top:2px">${esc(activeNode.name)} <span style="font-size:.68rem;color:#7dd3fc">(${esc(activeNode.role)})</span></div>
-            <div style="font-size:.68rem;color:#94a3b8;margin-top:3px">1-Ply: ${esc(activeNode.naiveScore ?? activeNode.score)} ➔ α-β: <strong>${esc(activeNode.score)}</strong></div>
-          </div>
-          <div style="margin-top:6px">
-            <span class="pill ${activeNode.isTrapPick ? 'amber' : swing >= 0 ? 'green' : 'red'}" style="padding:2px 8px;font-size:.66rem">${esc(swingStr)}</span>
-          </div>
-        </div>
-
-        <div class="tree-arrow">➔</div>
-
-        <div class="tree-node ply2">
-          ${
-            enemy
-              ? `<div>
-                  <div class="ply-tag">PLY 2 · ENEMY COUNTER</div>
-                  <div style="font-size:.83rem;font-weight:900;color:#fecaca;margin-top:2px">${esc(enemy.name)} <span style="font-size:.68rem;color:#fca5a5">(${esc(enemy.role)})</span></div>
-                  <div style="font-size:.67rem;color:#cbd5e1;margin-top:3px">${esc(enemy.reason)}</div>
-                </div>
-                <div style="margin-top:6px">
-                  <span class="f-tag" style="${enemy.isDirectCounter ? 'border-color:var(--red);color:#fca5a5' : ''}">${enemy.isDirectCounter ? '⚡ DIRECT COUNTER' : 'TOP PRIORITY'} · ${esc(enemy.score)}</span>
-                </div>`
-              : `<div style="color:var(--muted)">Opponent 5/5 locked</div>`
-          }
-        </div>
-
-        <div class="tree-arrow">➔</div>
-
-        <div class="tree-node ply3">
-          ${
-            punish
-              ? `<div>
-                  <div class="ply-tag">PLY 3 · C9 PUNISH</div>
-                  <div style="font-size:.83rem;font-weight:900;color:#a7f3d0;margin-top:2px">${esc(punish.name)} <span style="font-size:.68rem;color:#6ee7b7">(${esc(punish.role)})</span></div>
-                  <div style="font-size:.67rem;color:#cbd5e1;margin-top:3px">${esc(punish.reason)}</div>
-                </div>
-                <div style="margin-top:6px">
-                  <span class="f-tag" style="border-color:var(--green);color:#6ee7b7">PUNISH · ${esc(punish.score)}</span>
-                </div>`
-              : `<div style="color:var(--muted)">Terminal 5v5 C9 lock</div>`
-          }
-        </div>
-
+    <div class="tree-stage">
+      <div class="tree-flow ${depth >= 4 ? 'depth4' : ''}">
+        ${nodeCard('p1', t('ply1'), { championId: active.championId, name: active.name, role: active.role }, p1Foot)}
+        <div class="t-arrow">→</div>
+        ${nodeCard('p2', t('ply2'), enemy, p2Foot)}
+        <div class="t-arrow">→</div>
+        ${nodeCard('p3', t('ply3'), punish, p3Foot)}
         ${ply4Html}
       </div>
-
-      ${
-        traps.length > 0
-          ? `<div class="trap-banner">
-              <strong>⚠️ Trap-Pick Radar (${traps.length} detected):</strong>
-              ${traps
-                .slice(0, 3)
-                .map(
-                  (t) =>
-                    `<button class="btn-mini ban" style="margin-left:5px;border-color:var(--amber);color:#fde68a" onclick="inspectRec('${safeId(t.championId)}')">Inspect ${esc(t.name)} ➔ ${esc(t.enemyBestReply?.name || 'Counter')}</button>`
-                )
-                .join('')}
-            </div>`
-          : ''
-      }
+      ${trapHtml}
     </div>
   `;
+}
+
+function renderRecommendations(d) {
+  const el = document.getElementById('recs');
+  if (!d.recommendations.length) {
+    el.innerHTML = '';
+    return;
+  }
+  const activeId = selectedRecId || d.recommendations[0]?.championId;
+  el.innerHTML = d.recommendations.slice(0, 4).map((r) => {
+    const ch = champById(r.championId);
+    const isSel = mode === 'PICK' && r.championId === activeId;
+    const cid = safeId(r.championId);
+    const swing = r.winRateSwingPct ?? 0;
+    const lockAct = mode === 'PICK' ? `event.stopPropagation();addOur('${cid}')` : `event.stopPropagation();addBan('${cid}')`;
+    return `<div class="rec-card ${isSel ? 'selected' : ''} ${r.isTrapPick ? 'trap' : ''}" onclick="inspectRec('${cid}')">
+      <div class="rec-left">
+        <span class="mini-av" style="background:${roleColor(ch)}">${esc(champMonogram(r.name))}</span>
+        <div style="min-width:0">
+          <div class="t-name">${esc(r.name)}</div>
+          <div class="t-role">
+            ${esc(r.role)}
+            ${mode === 'PICK' ? ` · ${swing >= 0 ? '+' : ''}${swing}%` : ''}
+            ${r.isTrapPick ? ' · ⚠️' : ''}
+          </div>
+        </div>
+      </div>
+      <div class="rec-right">
+        <span class="rec-score ${r.isTrapPick ? 'trap' : ''}">${esc(r.score)}</span>
+        <button type="button" class="btn-lock ${mode === 'BAN' ? 'ban' : ''}" onclick="${lockAct}">${esc(mode === 'PICK' ? t('lockPick') : t('lockBan'))}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRadarChart(ourComp, oppComp) {
+  const labels = t('radarAxes');
+  const axes = [
+    { label: labels[0], c9: ourComp.engageScore, opp: oppComp.engageScore },
+    { label: labels[1], c9: ourComp.scalingScore, opp: oppComp.scalingScore },
+    { label: labels[2], c9: ourComp.earlyScore, opp: oppComp.earlyScore },
+    { label: labels[3], c9: ourComp.peelScore, opp: oppComp.peelScore },
+    { label: labels[4], c9: ourComp.damageBalanceScore, opp: oppComp.damageBalanceScore },
+  ];
+
+  const cx = 115, cy = 96, R = 64;
+  const pt = (idx, pct) => {
+    const angle = (-90 + idx * 72) * (Math.PI / 180);
+    const r = (Math.max(10, Math.min(100, pct)) / 100) * R;
+    return [Number((cx + r * Math.cos(angle)).toFixed(1)), Number((cy + r * Math.sin(angle)).toFixed(1))];
+  };
+
+  const rings = [33, 66, 100].map((lvl) => {
+    const pts = axes.map((_, i) => pt(i, lvl).join(',')).join(' ');
+    return `<polygon points="${pts}" fill="none" stroke="#1E293B" stroke-width="1"/>`;
+  }).join('');
+
+  const spokes = axes.map((a, i) => {
+    const [x, y] = pt(i, 100);
+    const [lx, ly] = pt(i, 128);
+    return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#1E293B" stroke-width="1"/>
+            <text x="${lx}" y="${ly}" fill="#94A3B8" font-size="10.5" font-weight="600" text-anchor="middle" dominant-baseline="middle">${esc(a.label)}</text>`;
+  }).join('');
+
+  const c9Pts = axes.map((a, i) => pt(i, a.c9)).map((p) => p.join(',')).join(' ');
+  const oppPts = axes.map((a, i) => pt(i, a.opp)).map((p) => p.join(',')).join(' ');
+
+  document.getElementById('radarWrap').innerHTML = `
+    <svg viewBox="0 0 230 192" width="100%" height="180" role="img" aria-label="5-Axis Team Comp Radar">
+      ${rings}
+      ${spokes}
+      <polygon class="radar-poly" points="${oppPts}" fill="rgba(239,68,68,0.18)" stroke="#EF4444" stroke-width="1.8" stroke-dasharray="4 2"/>
+      <polygon class="radar-poly" points="${c9Pts}" fill="rgba(0,174,239,0.24)" stroke="#00AEEF" stroke-width="2.2"/>
+    </svg>
+  `;
+
+  document.getElementById('c9DmgSplit').textContent = `${ourComp.adCount} AD / ${ourComp.apCount} AP`;
+  document.getElementById('oppDmgSplit').textContent = `${oppComp.adCount} AD / ${oppComp.apCount} AP`;
+
+  const syns = [
+    ...(ourComp.activeSynergies || []).map((s) => `<span class="syn-pill">⚡ ${esc(s.pair.join(' + '))}</span>`),
+    ...(oppComp.activeSynergies || []).map((s) => `<span class="syn-pill enemy">⚠ ${esc(s.pair.join(' + '))}</span>`),
+  ];
+  document.getElementById('activeSynergyBox').innerHTML = syns.length
+    ? syns.slice(0, 4).join('')
+    : `<span class="t-role">${esc(t('noSyn'))}</span>`;
 }
 
 function renderBanPlanner(bp) {
@@ -1032,159 +1774,43 @@ function renderBanPlanner(bp) {
     return;
   }
   const cp = bp.collapseProjection;
-
-  const renderItem = (b) => `
-    <div class="ban-item ${b.causesRoleCollapse ? 'collapse' : ''}">
-      <div style="min-width:0">
-        <div>
-          <span class="f-tag" style="color:#fde68a;border-color:rgba(245,158,11,0.5)">${esc(b.slot)}</span>
-          <strong style="margin-left:4px">${esc(b.name)}</strong>
-          <span class="f-tag" style="margin-left:3px">${esc(b.targetRole)} · ${b.oppRemainingBefore}➔${b.oppRemainingAfter}</span>
-        </div>
-        <div style="font-size:.67rem;color:#94a3b8;margin-top:2px;overflow:hidden;text-overflow:ellipsis">${esc(b.reasons[0] || '')}</div>
+  const item = (b) => {
+    const ch = champById(b.championId);
+    return `<div class="ban-row ${b.causesRoleCollapse ? 'critical' : ''}">
+      <div class="ban-row-l">
+        <span class="ban-slot-tag">${esc(b.slot)}</span>
+        <span class="mini-av" style="width:22px;height:22px;font-size:9.5px;background:${roleColor(ch)}">${esc(champMonogram(b.name))}</span>
+        <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b.name)}</strong>
+        <span class="t-role">${esc(b.targetRole)} ${b.oppRemainingBefore}→${b.oppRemainingAfter}</span>
       </div>
-      <button class="btn-mini ban" style="flex-shrink:0" onclick="addBan('${safeId(b.championId)}')">+Ban</button>
+      <button type="button" class="btn-ban-mini" onclick="addBan('${safeId(b.championId)}')">${esc(t('addBanBtn'))}</button>
     </div>`;
-
-  const synBadges = (bp.synergiesDenied || [])
-    .slice(0, 3)
-    .map((s) => `<span class="f-tag" style="color:#fde68a;border-color:rgba(245,158,11,0.45)">✂️ ${esc(s.pair.join('+'))}</span>`)
-    .join('');
-
-  wrap.innerHTML = `
-    <div class="ban-plan-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-        <strong style="font-size:.79rem;color:#fde68a">✂️ Phase-1 &amp; Phase-2 Fearless Pinch-Ban Planner</strong>
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <span class="pill red" style="padding:2px 8px;font-size:.67rem">G3–G5 Collapse: ${cp.baselineCollapseProbPct}% ➔ ${cp.afterPhase2CollapseProbPct}% (+${cp.collapseGainPct}%)</span>
-          <button class="btn-mini ban" onclick="applyPhase1Bans()">⚡ Apply Phase-1</button>
-        </div>
-      </div>
-
-      <div class="ban-phases">
-        <div class="ban-phase-col">
-          <div style="font-size:.69rem;font-weight:800;color:#fca5a5;font-family:var(--mono)">PHASE 1 · OPENING 3 BANS (B1–B3)</div>
-          ${bp.phase1Bans.map(renderItem).join('')}
-        </div>
-        <div class="ban-phase-col">
-          <div style="font-size:.69rem;font-weight:800;color:#fdba74;font-family:var(--mono)">PHASE 2 · ADAPTIVE 2 BANS (B4–B5)</div>
-          ${bp.phase2Bans.map(renderItem).join('')}
-        </div>
-      </div>
-
-      ${synBadges ? `<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:7px"><span style="font-size:.68rem;color:var(--muted)">Denied Enemy Combos:</span>${synBadges}</div>` : ''}
-    </div>
-  `;
-}
-
-function renderRecommendations(d) {
-  if (!d.recommendations.length) {
-    document.getElementById('recs').innerHTML =
-      '<div style="color:var(--muted);font-size:.82rem;padding:10px">All requested role slots are filled! Reset or remove a pick to continue exploring.</div>';
-    return;
-  }
-
-  const activeId = selectedRecId || d.recommendations[0]?.championId;
-  document.getElementById('recs').innerHTML = d.recommendations
-    .map((r) => {
-      const isSel = mode === 'PICK' && r.championId === activeId;
-      const swing = r.winRateSwingPct ?? 0;
-      const swingPill =
-        mode === 'PICK'
-          ? `<span class="pill ${r.isTrapPick ? 'amber' : swing >= 0 ? 'green' : 'red'}" style="padding:2px 7px;font-size:.67rem">${swing >= 0 ? '+' : ''}${swing}% WR</span>`
-          : '';
-      const trapPill = r.isTrapPick
-        ? `<span class="pill red" style="padding:2px 7px;font-size:.67rem">⚠️ TRAP PICK</span>`
-        : '';
-      const flexPill = r.flex ? `<span class="f-tag" style="color:#7dd3fc">FLEX</span>` : '';
-      const cidSafe = safeId(r.championId);
-      const lockAction = mode === 'PICK' ? `event.stopPropagation();addOur('${cidSafe}')` : `event.stopPropagation();addBan('${cidSafe}')`;
-
-      const bd = r.breakdown
-        ? `<div class="factor-strip">
-            <span class="f-tag">Comfort ${r.breakdown.comfort}</span>
-            <span class="f-tag">Counter ${r.breakdown.counter}</span>
-            <span class="f-tag">Synergy ${r.breakdown.synergy}</span>
-            <span class="f-tag">Pinch ${r.breakdown.pinch}</span>
-            ${r.naiveScore && r.naiveScore !== r.score ? `<span class="f-tag">1-Ply ${r.naiveScore}</span>` : ''}
-          </div>`
-        : '';
-
-      return `
-      <div class="rec ${isSel ? 'selected' : ''} ${r.isTrapPick ? 'trap' : ''}" onclick="inspectRec('${cidSafe}')">
-        <div class="rec-top">
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-            <strong style="font-size:.92rem">${esc(r.name)}</strong>
-            <span class="pill" style="padding:2px 8px;font-size:.67rem">${esc(r.role)} · ${esc(r.dmg)}</span>
-            ${flexPill}
-            ${swingPill}
-            ${trapPill}
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <span class="score ${r.isTrapPick ? 'trap-score' : ''}">${esc(r.score)}</span>
-            <button class="btn ${r.isTrapPick ? 'btn-amber' : ''}" onclick="${lockAction}">${mode === 'PICK' ? 'Lock Pick' : 'Lock Ban'}</button>
-          </div>
-        </div>
-        <div style="font-size:.74rem;color:#cbd5e1;margin-top:5px">${r.reasons.map(esc).join(' · ')}</div>
-        ${bd}
-        <div class="bar-bg"><div class="bar-fill ${r.isTrapPick ? 'trap-bar' : ''}" style="width:${Math.min(100, r.score)}%"></div></div>
-      </div>`;
-    })
-    .join('');
-}
-
-function renderRadarChart(ourComp, oppComp) {
-  const axes = [
-    { label: 'Engage', c9: ourComp.engageScore, opp: oppComp.engageScore },
-    { label: 'Scaling', c9: ourComp.scalingScore, opp: oppComp.scalingScore },
-    { label: 'Early', c9: ourComp.earlyScore, opp: oppComp.earlyScore },
-    { label: 'Peel', c9: ourComp.peelScore, opp: oppComp.peelScore },
-    { label: 'Dmg Bal', c9: ourComp.damageBalanceScore, opp: oppComp.damageBalanceScore },
-  ];
-
-  const cx = 145, cy = 112, R = 74;
-  const pt = (idx, valPct) => {
-    const angle = (-90 + idx * 72) * (Math.PI / 180);
-    const r = (Math.max(8, Math.min(100, valPct)) / 100) * R;
-    return [Number((cx + r * Math.cos(angle)).toFixed(1)), Number((cy + r * Math.sin(angle)).toFixed(1))];
   };
 
-  const rings = [25, 50, 75, 100]
-    .map((lvl) => {
-      const pts = axes.map((_, i) => pt(i, lvl).join(',')).join(' ');
-      return `<polygon points="${pts}" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="1"/>`;
-    })
-    .join('');
-
-  const spokes = axes
-    .map((a, i) => {
-      const [x, y] = pt(i, 100);
-      const [lx, ly] = pt(i, 127);
-      return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(148,163,184,0.22)" stroke-width="1"/>
-              <text x="${lx}" y="${ly}" fill="#cbd5e1" font-size="10" font-weight="700" text-anchor="middle" dominant-baseline="middle">${esc(a.label)} (${a.c9}/${a.opp})</text>`;
-    })
-    .join('');
-
-  const c9Pts = axes.map((a, i) => pt(i, a.c9));
-  const oppPts = axes.map((a, i) => pt(i, a.opp));
-
-  const c9Dots = c9Pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.2" fill="#38bdf8"/>`).join('');
-  const oppDots = oppPts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.8" fill="#f87171"/>`).join('');
-
-  document.getElementById('radarWrap').innerHTML = `
-    <svg viewBox="0 0 290 222" width="100%" height="196" role="img" aria-label="5-Axis Team Comp Radar">
-      ${rings}
-      ${spokes}
-      <polygon points="${oppPts.map((p) => p.join(',')).join(' ')}" fill="rgba(239,68,68,0.24)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 2"/>
-      <polygon points="${c9Pts.map((p) => p.join(',')).join(' ')}" fill="rgba(0,174,239,0.32)" stroke="#00aeef" stroke-width="2.3"/>
-      ${oppDots}
-      ${c9Dots}
-    </svg>
-    <div style="display:flex;justify-content:space-around;font-size:.7rem;color:var(--muted);margin-top:2px;font-family:var(--mono)">
-      <span>C9 Split: ${ourComp.adCount} AD / ${ourComp.apCount} AP</span>
-      <span>OPP Split: ${oppComp.adCount} AD / ${oppComp.apCount} AP</span>
+  wrap.innerHTML = `
+    <div class="ban-head">
+      <span class="panel-title">✂️ ${esc(t('pinchTitle'))}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="collapse-delta">${cp.baselineCollapseProbPct}% → ${cp.afterPhase2CollapseProbPct}%</span>
+        <button type="button" class="btn-ban-mini" onclick="applyPhase1Bans()">${esc(t('applyP1'))}</button>
+      </div>
+    </div>
+    <div>
+      <div class="phase-lbl">${esc(t('p1Title'))}</div>
+      <div class="ban-list">${bp.phase1Bans.map(item).join('')}</div>
+    </div>
+    <div>
+      <div class="phase-lbl">${esc(t('p2Title'))}</div>
+      <div class="ban-list">${bp.phase2Bans.map(item).join('')}</div>
     </div>
   `;
+}
+
+function renderDepletionPills(dep) {
+  if (!dep?.byRole) return;
+  document.getElementById('oppDep').innerHTML = Object.entries(dep.byRole).map(([role, info]) =>
+    `<span class="col-pill ${esc(info.risk)}">${esc(role)} ${info.remaining.length}/${info.total}</span>`
+  ).join('');
 }
 
 async function runMonteCarlo() {
@@ -1204,65 +1830,14 @@ async function runMonteCarlo() {
   });
   const m = await res.json();
   lastMonteCarlo = m;
-  document.getElementById('mcBox').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:baseline">
-      <span>Bo5 Series Win Prob (500 sims vs <strong>${esc(m.opponentName)}</strong>):</span>
-      <strong style="font-family:var(--mono);font-size:1.12rem;color:#34d399">${m.seriesWinProbability}%</strong>
-    </div>
-    <div style="font-family:var(--mono);color:#94a3b8;margin-top:5px;font-size:.73rem">
-      G3: <strong>${m.projectedGameWinRates.game3 ?? '--'}%</strong> ·
-      G4: <strong>${m.projectedGameWinRates.game4 ?? '--'}%</strong> ·
-      G5: <strong style="color:#7dd3fc">${m.projectedGameWinRates.game5 ?? '--'}%</strong>
-    </div>
-    <div style="color:#fde68a;margin-top:5px;font-size:.73rem">
-      Enemy G4–G5 Role Collapses: <strong>${m.avgOppRoleCollapsesPerSeries}/series</strong> · Silver Scrapes: <strong>${m.silverScrapesRatePct}%</strong>
-    </div>
-  `;
-}
 
-function drawRiftMap(d) {
-  const cv = document.getElementById('riftMap');
-  if (!cv) return;
-  const ctx = cv.getContext('2d');
-  const W = cv.width, H = cv.height;
-  ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(0,174,239,0.11)';
-  ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = 0; y < H; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-  ctx.strokeStyle = 'rgba(56,189,248,0.34)';
-  ctx.lineWidth = 13;
-  ctx.beginPath(); ctx.moveTo(46, 22); ctx.lineTo(W - 46, H - 22); ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(148,163,184,0.28)';
-  ctx.lineWidth = 3.5;
-  ctx.beginPath(); ctx.moveTo(26, H - 24); ctx.lineTo(26, 24); ctx.lineTo(W - 26, 24); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(26, H - 24); ctx.lineTo(W - 26, H - 24); ctx.lineTo(W - 26, 24); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(26, H - 24); ctx.lineTo(W - 26, 24); ctx.stroke();
-
-  ctx.fillStyle = '#00aeef'; ctx.beginPath(); ctx.arc(26, H - 24, 11, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(W - 26, 24, 11, 0, Math.PI * 2); ctx.fill();
-
-  const drawZone = (x, y, r, color, label) => {
-    const g = ctx.createRadialGradient(x, y, 3, x, y, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 9px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, x, y + 3);
-  };
-
-  const grubStrong = d.ourComp.earlyScore >= d.oppComp.earlyScore;
-  const drakeStrong = d.ourComp.engageScore >= d.oppComp.engageScore;
-  const midStrong = d.ourComp.scalingScore + d.ourComp.peelScore >= d.oppComp.scalingScore + d.oppComp.peelScore;
-
-  drawZone(115, 64, 35, grubStrong ? 'rgba(0,174,239,0.6)' : 'rgba(239,68,68,0.52)', grubStrong ? 'C9 GRUBS PRIO' : 'OPP GRUBS');
-  drawZone(224, 146, 35, drakeStrong ? 'rgba(16,185,129,0.58)' : 'rgba(239,68,68,0.52)', drakeStrong ? 'C9 SOUL FIGHT' : 'OPP DRAKE');
-  drawZone(170, 105, 28, midStrong ? 'rgba(56,189,248,0.48)' : 'rgba(245,158,11,0.48)', midStrong ? 'C9 MID TEMPO' : 'CONTEST MID');
+  const pct = Math.max(0, Math.min(100, Number(m.seriesWinProbability || 50)));
+  const arcLen = 276.5;
+  document.getElementById('gaugeArc').setAttribute('stroke-dashoffset', String((arcLen * (1 - pct / 100)).toFixed(1)));
+  document.getElementById('gaugeVal').textContent = `${pct}%`;
+  document.getElementById('mcG3').textContent = `${m.projectedGameWinRates?.game3 ?? '--'}%`;
+  document.getElementById('mcG4').textContent = `${m.projectedGameWinRates?.game4 ?? '--'}%`;
+  document.getElementById('mcG5').textContent = `${m.projectedGameWinRates?.game5 ?? '--'}%`;
 }
 
 function openScrimModal() {
@@ -1291,7 +1866,7 @@ async function submitScrimImport() {
   try {
     parsed = JSON.parse(raw);
   } catch (e) {
-    document.getElementById('scrimError').textContent = 'JSON syntax error: ' + e.message;
+    document.getElementById('scrimError').textContent = e.message;
     return;
   }
 
@@ -1316,11 +1891,10 @@ async function submitScrimImport() {
   currentBans = [];
   selectedRecId = null;
 
-  document.getElementById('gridTag').textContent = 'SCRIM JSON ACTIVE';
   closeScrimModal();
   renderOpponentSelector();
   await refresh();
-  showToast(`✅ ${data.summary}`);
+  showToast(uiLang === 'zh' ? '✅ 已匯入訓練賽數據' : '✅ Scrim imported');
 }
 
 async function exportCoachDossier() {
@@ -1344,7 +1918,7 @@ async function exportCoachDossier() {
       }),
     });
     if (!res.ok) {
-      showToast('❌ Failed to generate Coach War-Room Dossier');
+      showToast('❌ Export failed');
       return;
     }
     const html = await res.text();
@@ -1354,58 +1928,41 @@ async function exportCoachDossier() {
     if (!win) {
       const a = document.createElement('a');
       a.href = url;
-      a.download = `cloud9-fearless-v3-g${priorGames.length + 1}-dossier.html`;
+      a.download = `cloud9-fearless-g${priorGames.length + 1}-dossier.html`;
       document.body.appendChild(a);
       a.click();
       a.remove();
     }
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    showToast('📄 Opened printable Cloud9 v3.0 Coach War-Room Dossier (Print / Save PDF)!');
+    showToast(uiLang === 'zh' ? '🖨️ 已開啟教練戰報' : '🖨️ Coach Dossier opened');
   } catch {
-    showToast('❌ Error exporting Coach War-Room Dossier');
+    showToast('❌ Export error');
   }
 }
 
 function exportBrief() {
   if (!lastResult) return;
   const pv = lastResult.lookahead?.bestLine;
-  const depth = lastResult.lookahead?.plyDepth || maxDepth;
   const pvLine = pv
-    ? `${depth}-Ply α-β PV: C9 Lock ${pv.name} (${pv.role}, ${pv.winRateSwingPct >= 0 ? '+' : ''}${pv.winRateSwingPct}% WR) -> Enemy ${pv.enemyBestReply?.name || 'None'} -> C9 Punish ${pv.ourFollowUpPunish?.name || 'Terminal'}${pv.enemyFinalMitigation ? ` -> Enemy Mitigation ${pv.enemyFinalMitigation.name}` : ''}`
-    : 'Mode: Pinch Ban Analysis';
-  const banLine = lastBanPlan
-    ? `Pinch-Ban Plan: Phase-1 [${lastBanPlan.phase1Bans.map((b) => b.name).join(', ')}] | Phase-2 [${lastBanPlan.phase2Bans.map((b) => b.name).join(', ')}] (Collapse Risk: ${lastBanPlan.collapseProjection.baselineCollapseProbPct}% -> ${lastBanPlan.collapseProjection.afterPhase2CollapseProbPct}%)`
+    ? `PV: ${pv.name} (${pv.winRateSwingPct >= 0 ? '+' : ''}${pv.winRateSwingPct}% WR) -> ${pv.enemyBestReply?.name || '-'} -> ${pv.ourFollowUpPunish?.name || '-'}${pv.enemyFinalMitigation ? ` -> ${pv.enemyFinalMitigation.name}` : ''}`
     : '';
-  const traps = (lastResult.lookahead?.trapPicksDetected || [])
-    .map((t) => `  ! ${t.trapWarning}`)
-    .join('\n');
-  const top = lastResult.recommendations
-    .slice(0, 4)
-    .map((r) => `- ${r.name} (${r.role}, score ${r.score}${r.isTrapPick ? ' [TRAP]' : ''}): ${r.reasons.join('; ')}`)
-    .join('\n');
-
   const txt = [
-    `=== CLOUD9 FEARLESSOS v3.0 STAGE SCOUTING BRIEF ===`,
-    `Opponent: ${lastResult.opponentProfile?.name} (${lastResult.opponentProfile?.region})`,
-    `Hard Fearless Locked (${lastResult.fearlessLockedCount}): ${lastResult.fearlessLocked.join(', ') || 'None'}`,
-    `Current Board Win Prob: ${lastResult.estimatedWinProbability}% | 500-Run Bo5 Series Win Prob: ${lastMonteCarlo?.seriesWinProbability ?? '--'}%`,
+    `Cloud9 FearlessOS · ${lastResult.opponentProfile?.name || opponentKey}`,
+    `Win Prob: ${lastResult.estimatedWinProbability}% | Bo5: ${lastMonteCarlo?.seriesWinProbability ?? '--'}%`,
     pvLine,
-    banLine,
-    traps ? `Trap-Pick Alerts:\n${traps}` : 'Trap-Pick Alerts: None in top candidates',
-    `Top ${lastResult.mode} Callouts:\n${top}`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+  ].filter(Boolean).join('\n');
 
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(txt).then(
-      () => showToast('📋 Copied Cloud9 v3.0 Coach Scouting Brief to clipboard!'),
-      () => showToast('📋 Brief generated! (Clipboard restricted in this browser context)')
+      () => showToast(uiLang === 'zh' ? '📋 已複製簡報' : '📋 Brief copied'),
+      () => showToast('📋 Ready')
     );
-  } else {
-    showToast('📋 Brief ready!');
   }
 }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeScrimModal();
+});
 
 init();
 </script>
